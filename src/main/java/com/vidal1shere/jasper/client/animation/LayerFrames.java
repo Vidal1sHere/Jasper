@@ -1,6 +1,6 @@
 package com.vidal1shere.jasper.client.animation;
 
-import com.vidal1shere.jasper.client.ClientAttachments;
+import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.locator.Locator;
 import com.vidal1shere.jasper.client.data.ClientAnimationData;
 import com.vidal1shere.jasper.client.data.LayerState;

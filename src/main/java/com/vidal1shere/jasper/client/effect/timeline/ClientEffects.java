@@ -1,7 +1,7 @@
 package com.vidal1shere.jasper.client.effect.timeline;
 
 import com.vidal1shere.jasper.Jasper;
-import com.vidal1shere.jasper.client.ClientAttachments;
+import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.AnimationTrack;
 import com.vidal1shere.jasper.client.animation.JasperAnimation;
 import com.vidal1shere.jasper.client.data.ClientAnimationData;

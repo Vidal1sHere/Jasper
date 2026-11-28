@@ -1,6 +1,6 @@
 package com.vidal1shere.jasper;
 
-import com.vidal1shere.jasper.client.ClientAttachments;
+import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.JasperClientConfig;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;

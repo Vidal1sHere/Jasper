@@ -1,8 +1,8 @@
 package com.vidal1shere.jasper.client.item.model;
 
 import com.mojang.logging.LogUtils;
-import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
-import com.vidal1shere.jasper.client.model.attachment.ModelAttachmentRenderer;
+import com.vidal1shere.jasper.client.attachment.JasperModelAttachment;
+import com.vidal1shere.jasper.client.attachment.ModelAttachmentRenderer;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;

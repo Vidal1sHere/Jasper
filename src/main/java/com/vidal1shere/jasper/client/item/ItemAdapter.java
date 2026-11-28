@@ -1,7 +1,7 @@
 package com.vidal1shere.jasper.client.item;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.vidal1shere.jasper.client.ClientAttachments;
+import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.JasperAnimation;
 import com.vidal1shere.jasper.client.animation.LayerFrames;
 import com.vidal1shere.jasper.client.animation.TrackFrame;

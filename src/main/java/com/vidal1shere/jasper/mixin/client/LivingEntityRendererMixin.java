@@ -1,9 +1,9 @@
 package com.vidal1shere.jasper.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.vidal1shere.jasper.client.effect.afterimage.Afterimages;
+import com.vidal1shere.jasper.client.effect.builtin.afterimage.Afterimages;
 import com.vidal1shere.jasper.client.entity.AnimatedModel;
-import com.vidal1shere.jasper.client.model.attachment.AttachmentContext;
+import com.vidal1shere.jasper.client.attachment.AttachmentContext;
 import com.vidal1shere.jasper.client.player.PlayerAdapter;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import net.minecraft.client.model.PlayerModel;

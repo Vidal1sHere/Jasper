@@ -2,6 +2,7 @@ package com.vidal1shere.jasper.client;
 
 import com.vidal1shere.jasper.client.data.LayerState;
 import com.vidal1shere.jasper.client.loading.JasperAnimationLoader;
+import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.Layer;
 import com.vidal1shere.jasper.layer.PlayOptions;

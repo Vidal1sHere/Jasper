@@ -1,7 +1,7 @@
 package com.vidal1shere.jasper.client.animation.locator;
 
 import com.vidal1shere.jasper.Jasper;
-import com.vidal1shere.jasper.client.ClientAttachments;
+import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.JasperAnimation;
 import com.vidal1shere.jasper.client.animation.TrackFrame;
 import com.vidal1shere.jasper.client.animation.pose.BonePose;

@@ -2,8 +2,8 @@ package com.vidal1shere.jasper.client.entity.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.vidal1shere.jasper.client.entity.AnimatedModel;
-import com.vidal1shere.jasper.client.model.attachment.AttachmentContext;
-import com.vidal1shere.jasper.client.model.attachment.ModelAttachmentRenderer;
+import com.vidal1shere.jasper.client.attachment.AttachmentContext;
+import com.vidal1shere.jasper.client.attachment.ModelAttachmentRenderer;
 import com.vidal1shere.jasper.entity.AnimatedEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;

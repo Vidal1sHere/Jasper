@@ -1,6 +1,6 @@
 package com.vidal1shere.jasper.client.effect;
 
-import com.vidal1shere.jasper.client.ClientAttachments;
+import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.data.LocatorData;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.util.ClientView;

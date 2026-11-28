@@ -1,6 +1,6 @@
 package com.vidal1shere.jasper.mixin.client;
 
-import com.vidal1shere.jasper.client.effect.screen.HitStops;
+import com.vidal1shere.jasper.client.effect.builtin.screen.hitstop.HitStops;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
