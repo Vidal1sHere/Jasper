@@ -1,8 +1,8 @@
 package com.vidal1shere.jasper.registry;
 
 import com.vidal1shere.jasper.Jasper;
-import com.vidal1shere.jasper.attachment.AnimationData;
-import com.vidal1shere.jasper.attachment.SavedAnimationData;
+import com.vidal1shere.jasper.data.AnimationData;
+import com.vidal1shere.jasper.data.SavedAnimationData;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;

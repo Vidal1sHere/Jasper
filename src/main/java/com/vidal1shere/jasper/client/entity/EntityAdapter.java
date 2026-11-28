@@ -7,7 +7,7 @@ import com.vidal1shere.jasper.client.animation.JasperAnimation;
 import com.vidal1shere.jasper.client.animation.LayerFrames;
 import com.vidal1shere.jasper.client.animation.TrackFrame;
 import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
-import com.vidal1shere.jasper.client.attachment.ClientAnimationData;
+import com.vidal1shere.jasper.client.data.ClientAnimationData;
 import com.vidal1shere.jasper.client.loading.JasperAnimationLoader;
 import com.vidal1shere.jasper.entity.AnimatedEntity;
 import com.vidal1shere.jasper.layer.AnimationDriver;

@@ -1,4 +1,4 @@
-package com.vidal1shere.jasper.client.item.attachment;
+package com.vidal1shere.jasper.client.model.attachment.builtin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;

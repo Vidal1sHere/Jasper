@@ -1,4 +1,4 @@
-package com.vidal1shere.jasper.client.attachment;
+package com.vidal1shere.jasper.client.data;
 
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;

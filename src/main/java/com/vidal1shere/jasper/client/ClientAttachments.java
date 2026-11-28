@@ -1,9 +1,9 @@
 package com.vidal1shere.jasper.client;
 
 import com.vidal1shere.jasper.Jasper;
-import com.vidal1shere.jasper.client.attachment.ClientAnimationData;
-import com.vidal1shere.jasper.client.attachment.EffectData;
-import com.vidal1shere.jasper.client.attachment.LocatorData;
+import com.vidal1shere.jasper.client.data.ClientAnimationData;
+import com.vidal1shere.jasper.client.data.EffectData;
+import com.vidal1shere.jasper.client.data.LocatorData;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.attachment.AttachmentType;

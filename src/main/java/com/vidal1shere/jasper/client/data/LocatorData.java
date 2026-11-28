@@ -1,4 +1,4 @@
-package com.vidal1shere.jasper.client.attachment;
+package com.vidal1shere.jasper.client.data;
 
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import net.minecraft.world.phys.Vec3;

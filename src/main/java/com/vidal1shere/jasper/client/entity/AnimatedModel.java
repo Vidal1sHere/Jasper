@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
-import com.vidal1shere.jasper.client.model.attachment.ModelAttachments;
+import com.vidal1shere.jasper.client.model.attachment.ModelAttachmentRenderer;
 import com.vidal1shere.jasper.entity.AnimatedEntity;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -24,7 +24,7 @@ public abstract class AnimatedModel<T extends LivingEntity & AnimatedEntity> ext
     private final PartLookup parts;
     private final List<JasperModelAttachment> attached = new ArrayList<>();
     @Nullable
-    private ModelAttachments attachments;
+    private ModelAttachmentRenderer attachments;
 
     protected AnimatedModel(ModelPart root) {
         this.parts = new PartLookup(root, getClass().getSimpleName());
@@ -41,12 +41,12 @@ public abstract class AnimatedModel<T extends LivingEntity & AnimatedEntity> ext
         if (attachments != null) {
             throw new IllegalStateException(parts.owner() + " attaches " + attachment.name() + " after its attachments were used");
         }
-        ModelAttachments.add(attached, attachment, parts.owner());
+        ModelAttachmentRenderer.add(attached, attachment, parts.owner());
     }
 
-    public ModelAttachments attachments() {
+    public ModelAttachmentRenderer attachments() {
         if (attachments == null) {
-            attachments = new ModelAttachments(parts, attached);
+            attachments = new ModelAttachmentRenderer(parts, attached);
         }
         return attachments;
     }

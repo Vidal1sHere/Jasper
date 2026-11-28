@@ -1,8 +1,11 @@
-package com.vidal1shere.jasper.client.model.attachment;
+package com.vidal1shere.jasper.client.model.attachment.builtin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.vidal1shere.jasper.client.model.attachment.AttachmentContext;
+import com.vidal1shere.jasper.client.model.attachment.AttachmentPlacement;
+import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.registries.BuiltInRegistries;

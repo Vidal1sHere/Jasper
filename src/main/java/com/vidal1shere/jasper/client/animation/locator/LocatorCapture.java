@@ -5,7 +5,7 @@ import com.vidal1shere.jasper.client.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.JasperAnimation;
 import com.vidal1shere.jasper.client.animation.TrackFrame;
 import com.vidal1shere.jasper.client.animation.pose.BonePose;
-import com.vidal1shere.jasper.client.attachment.LocatorData;
+import com.vidal1shere.jasper.client.data.LocatorData;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.util.ClientView;
 import net.minecraft.client.model.geom.ModelPart;

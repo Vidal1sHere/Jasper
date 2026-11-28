@@ -1,4 +1,4 @@
-package com.vidal1shere.jasper.attachment;
+package com.vidal1shere.jasper.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;

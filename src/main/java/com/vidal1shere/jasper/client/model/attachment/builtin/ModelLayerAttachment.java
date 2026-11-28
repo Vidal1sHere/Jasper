@@ -1,4 +1,4 @@
-package com.vidal1shere.jasper.client.model.attachment;
+package com.vidal1shere.jasper.client.model.attachment.builtin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
@@ -7,6 +7,9 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
+import com.vidal1shere.jasper.client.model.attachment.AttachmentContext;
+import com.vidal1shere.jasper.client.model.attachment.AttachmentPlacement;
+import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;

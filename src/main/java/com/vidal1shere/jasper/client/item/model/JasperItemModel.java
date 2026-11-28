@@ -2,7 +2,7 @@ package com.vidal1shere.jasper.client.item.model;
 
 import com.mojang.logging.LogUtils;
 import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
-import com.vidal1shere.jasper.client.model.attachment.ModelAttachments;
+import com.vidal1shere.jasper.client.model.attachment.ModelAttachmentRenderer;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
@@ -25,7 +25,7 @@ public class JasperItemModel extends BuiltInModel {
     private final ModelLayerLocation model;
     private final ResourceLocation texture;
     private final List<JasperModelAttachment> attachments;
-    private final Map<AnimatedItemModel, ModelAttachments> resolved = new IdentityHashMap<>();
+    private final Map<AnimatedItemModel, ModelAttachmentRenderer> resolved = new IdentityHashMap<>();
 
     public JasperItemModel(ModelLayerLocation model, ResourceLocation texture, List<JasperModelAttachment> attachments, ItemTransforms transforms, ItemOverrides overrides, TextureAtlasSprite particle, boolean usesBlockLight) {
         super(transforms, overrides, particle, usesBlockLight);
@@ -34,7 +34,7 @@ public class JasperItemModel extends BuiltInModel {
         this.attachments = attachments;
     }
 
-    public ModelAttachments attachments(AnimatedItemModel model) {
+    public ModelAttachmentRenderer attachments(AnimatedItemModel model) {
         return resolved.computeIfAbsent(model, this::resolve);
     }
 
@@ -47,7 +47,7 @@ public class JasperItemModel extends BuiltInModel {
     }
 
     // The JSON ones, then the ones of the model class; a code attachment named like a JSON one is dropped
-    private ModelAttachments resolve(AnimatedItemModel model) {
+    private ModelAttachmentRenderer resolve(AnimatedItemModel model) {
         List<JasperModelAttachment> all = new ArrayList<>(attachments);
         for (JasperModelAttachment attachment : model.attachments()) {
             if (attachments.stream().noneMatch(other -> other.name().equals(attachment.name()))) {
@@ -56,6 +56,6 @@ public class JasperItemModel extends BuiltInModel {
                 LOGGER.error("{} declares an attachment named '{}' in code and in its item JSON, the JSON one is used", model.parts().owner(), attachment.name());
             }
         }
-        return new ModelAttachments(model.parts(), all);
+        return new ModelAttachmentRenderer(model.parts(), all);
     }
 }

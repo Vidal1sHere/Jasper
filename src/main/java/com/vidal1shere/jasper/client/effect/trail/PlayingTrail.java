@@ -1,7 +1,7 @@
 package com.vidal1shere.jasper.client.effect.trail;
 
 import com.vidal1shere.jasper.client.ClientAttachments;
-import com.vidal1shere.jasper.client.attachment.LocatorData;
+import com.vidal1shere.jasper.client.data.LocatorData;
 import com.vidal1shere.jasper.client.effect.EffectContext;
 import com.vidal1shere.jasper.client.effect.PlayingEffect;
 import com.vidal1shere.jasper.layer.AnimationTarget;

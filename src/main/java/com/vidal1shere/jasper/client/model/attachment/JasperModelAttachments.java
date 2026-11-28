@@ -1,11 +1,11 @@
-package com.vidal1shere.jasper.client.item.attachment;
+package com.vidal1shere.jasper.client.model.attachment;
 
 import com.mojang.serialization.MapCodec;
 import com.vidal1shere.jasper.Jasper;
-import com.vidal1shere.jasper.client.model.attachment.ItemModelAttachment;
-import com.vidal1shere.jasper.client.model.attachment.ItemStackAttachment;
-import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
-import com.vidal1shere.jasper.client.model.attachment.ModelLayerAttachment;
+import com.vidal1shere.jasper.client.model.attachment.builtin.ItemModelAttachment;
+import com.vidal1shere.jasper.client.model.attachment.builtin.ItemStackAttachment;
+import com.vidal1shere.jasper.client.model.attachment.builtin.ModelLayerAttachment;
+import com.vidal1shere.jasper.client.model.attachment.builtin.PlayerArmAttachment;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 // The kinds the "type" of a jasper:animated attachment names; filled in the client mod constructor, before the first resource load
 @OnlyIn(Dist.CLIENT)
-public final class JasperAttachmentTypes {
+public final class JasperModelAttachments {
     private static final Map<ResourceLocation, MapCodec<? extends JasperModelAttachment>> TYPES = new ConcurrentHashMap<>();
 
     public static final ResourceLocation ITEM_MODEL = register(Jasper.id("item_model"), ItemModelAttachment.CODEC);

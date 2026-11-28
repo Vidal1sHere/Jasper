@@ -1,8 +1,8 @@
 package com.vidal1shere.jasper.client.effect.timeline;
 
 import com.vidal1shere.jasper.client.animation.AnimationTrack;
-import com.vidal1shere.jasper.client.attachment.ClientAnimationData;
-import com.vidal1shere.jasper.client.attachment.LayerState;
+import com.vidal1shere.jasper.client.data.ClientAnimationData;
+import com.vidal1shere.jasper.client.data.LayerState;
 import com.vidal1shere.jasper.client.effect.EffectContext;
 import com.vidal1shere.jasper.client.effect.PlayingEffect;
 import com.vidal1shere.jasper.layer.LayerKey;

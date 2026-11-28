@@ -6,7 +6,7 @@ import com.google.gson.JsonParseException;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.vidal1shere.jasper.Jasper;
-import com.vidal1shere.jasper.client.item.attachment.JasperAttachmentTypes;
+import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachments;
 import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
 import com.vidal1shere.jasper.util.JsonFields;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -73,8 +73,8 @@ public record AnimatedItemGeometry(ModelLayerLocation model, ResourceLocation te
         for (Map.Entry<String, JsonElement> entry : GsonHelper.getAsJsonObject(json, "attachments").entrySet()) {
             String field = "attachments." + entry.getKey();
             JsonObject object = GsonHelper.convertToJsonObject(entry.getValue(), field).deepCopy();
-            ResourceLocation type = object.has("type") ? parse(GsonHelper.getAsString(object, "type")) : JasperAttachmentTypes.ITEM_MODEL;
-            MapCodec<? extends JasperModelAttachment> codec = JasperAttachmentTypes.get(type);
+            ResourceLocation type = object.has("type") ? parse(GsonHelper.getAsString(object, "type")) : JasperModelAttachments.ITEM_MODEL;
+            MapCodec<? extends JasperModelAttachment> codec = JasperModelAttachments.get(type);
             if (codec == null) {
                 throw new JsonParseException(field + ".type: unknown attachment type " + type);
             }

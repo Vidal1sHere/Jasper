@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
-import com.vidal1shere.jasper.client.model.attachment.ModelAttachments;
+import com.vidal1shere.jasper.client.model.attachment.ModelAttachmentRenderer;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderType;
@@ -35,7 +35,7 @@ public class AnimatedItemModel extends Model {
     }
 
     protected void attach(JasperModelAttachment attachment) {
-        ModelAttachments.add(attachments, attachment, parts.owner());
+        ModelAttachmentRenderer.add(attachments, attachment, parts.owner());
     }
 
     @Override

@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 @OnlyIn(Dist.CLIENT)
-public final class ModelAttachments {
+public final class ModelAttachmentRenderer {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int MAX_CHAIN = 16;
 
@@ -30,7 +30,7 @@ public final class ModelAttachments {
     private final Map<String, ModelPart> poses = new HashMap<>();
     private final Set<JasperModelAttachment> loops = new HashSet<>();
 
-    public ModelAttachments(PartLookup parts, List<JasperModelAttachment> attachments) {
+    public ModelAttachmentRenderer(PartLookup parts, List<JasperModelAttachment> attachments) {
         this.parts = parts;
         this.attachments = List.copyOf(attachments);
         for (JasperModelAttachment attachment : attachments) {

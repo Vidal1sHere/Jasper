@@ -1,4 +1,4 @@
-package com.vidal1shere.jasper.item;
+package com.vidal1shere.jasper.layer;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;

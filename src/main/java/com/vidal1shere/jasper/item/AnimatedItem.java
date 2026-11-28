@@ -2,11 +2,7 @@ package com.vidal1shere.jasper.item;
 
 import com.vidal1shere.jasper.ServerAnimations;
 import com.vidal1shere.jasper.client.ClientAnimations;
-import com.vidal1shere.jasper.layer.AnimationTarget;
-import com.vidal1shere.jasper.layer.JasperLayers;
-import com.vidal1shere.jasper.layer.Layer;
-import com.vidal1shere.jasper.layer.PlayOptions;
-import com.vidal1shere.jasper.layer.PlayView;
+import com.vidal1shere.jasper.layer.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
