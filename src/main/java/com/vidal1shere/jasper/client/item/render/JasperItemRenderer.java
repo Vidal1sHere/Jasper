@@ -110,6 +110,7 @@ public final class JasperItemRenderer {
         Map<String, ModelPart> poses = new HashMap<>();
         for (JasperModelAttachment attachment : attachments) {
             attachment.pose().resetPose();
+            attachment.resetParts();
             if (!model.parts().has(attachment.name())) {
                 poses.put(attachment.name(), attachment.pose());
             } else if (CLASHES.add(attachment)) {
@@ -118,7 +119,7 @@ public final class JasperItemRenderer {
         }
         float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
         if (holder != null && holderHand != null) {
-            ItemAdapter.applyParts(holder, holderHand, model.parts(), poses, displayContext.firstPerson(), poseStack, partialTick);
+            ItemAdapter.applyParts(holder, holderHand, model.parts(), bone -> extraPart(poses, attachments, bone), displayContext.firstPerson(), poseStack, partialTick);
         }
         AttachmentContext context = new AttachmentContext(stack, holder, holderHand, displayContext, partialTick);
         if (holder != null && holderHand != null && Afterimages.wants(holder, AnimationTarget.of(holderHand), displayContext.firstPerson())) {
@@ -142,6 +143,22 @@ public final class JasperItemRenderer {
             attachment.render(context, poseStack, buffer, packedLight, packedOverlay);
         }
         poseStack.popPose();
+    }
+
+    @Nullable
+    private static ModelPart extraPart(Map<String, ModelPart> poses, List<JasperModelAttachment> attachments, String bone) {
+        ModelPart pose = poses.get(bone);
+        int split = bone.indexOf(JasperModelAttachment.PART_SEPARATOR);
+        if (pose != null || split < 0) {
+            return pose;
+        }
+        String name = bone.substring(0, split);
+        for (JasperModelAttachment attachment : attachments) {
+            if (attachment.name().equals(name)) {
+                return attachment.part(bone.substring(split + 1));
+            }
+        }
+        return null;
     }
 
     // The JSON ones, then the ones of the model class; a code attachment named like a JSON one is dropped

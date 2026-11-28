@@ -28,9 +28,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
@@ -74,11 +74,14 @@ public final class ItemAdapter {
         }
     }
 
-    public static void applyParts(LivingEntity entity, InteractionHand hand, PartLookup parts, Map<String, ModelPart> extra, boolean firstPersonView, PoseStack poseStack, float partialTick) {
+    public static void applyParts(LivingEntity entity, InteractionHand hand, PartLookup parts, Function<String, ModelPart> extra, boolean firstPersonView, PoseStack poseStack, float partialTick) {
         if (evaluate(entity, hand, firstPersonView, partialTick) == 0) {
             return;
         }
-        FRAMES.apply(bone -> extra.containsKey(bone) ? extra.get(bone) : parts.part(bone), NOT_PARTS);
+        FRAMES.apply(bone -> {
+            ModelPart part = extra.apply(bone);
+            return part != null ? part : parts.part(bone);
+        }, NOT_PARTS);
         if (hasLocators() && (firstPersonView || LocatorCapture.inLevel())) {
             Matrix4f root = new Matrix4f(poseStack.last().pose());
             LocatorCapture.capture(entity, AnimationTarget.of(hand), FRAMES.frames(), FRAMES.size(), bone -> bone.equals(BONE) ? null : parts.matrix(root, bone), UnaryOperator.identity(), PIXEL);

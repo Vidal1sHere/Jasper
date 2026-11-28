@@ -6,6 +6,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -18,7 +19,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-// jasper:model_layer, a model layer drawn with a texture of its own; its parts keep their rest pose, only the attachment bone animates
+// jasper:model_layer, a model layer drawn with a texture of its own
 @OnlyIn(Dist.CLIENT)
 public class ModelLayerAttachment extends JasperModelAttachment {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -33,6 +34,8 @@ public class ModelLayerAttachment extends JasperModelAttachment {
     private final ResourceLocation texture;
     @Nullable
     private ModelPart root;
+    @Nullable
+    private PartLookup parts;
     private boolean missing;
 
     public ModelLayerAttachment(AttachmentPlacement placement, ModelLayerLocation model, ResourceLocation texture) {
@@ -67,10 +70,24 @@ public class ModelLayerAttachment extends JasperModelAttachment {
     }
 
     @Nullable
+    @Override
+    public ModelPart part(String name) {
+        return root() != null && parts.has(name) ? parts.part(name) : null;
+    }
+
+    @Override
+    public void resetParts() {
+        if (root != null) {
+            root.getAllParts().forEach(ModelPart::resetPose);
+        }
+    }
+
+    @Nullable
     private ModelPart root() {
         if (root == null && !missing) {
             try {
                 root = Minecraft.getInstance().getEntityModels().bakeLayer(model);
+                parts = new PartLookup(root, model.toString());
             } catch (IllegalArgumentException exception) {
                 missing = true;
                 LOGGER.error("Model layer {} of attachment '{}' is not registered, it renders nothing", model, name());

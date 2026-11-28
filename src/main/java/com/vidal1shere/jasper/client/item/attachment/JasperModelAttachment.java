@@ -19,6 +19,8 @@ import java.util.function.Function;
 // Something drawn at a bone of a 3D item, a bone of its own; render runs at its place, in item space with Y up
 @OnlyIn(Dist.CLIENT)
 public abstract class JasperModelAttachment {
+    public static final char PART_SEPARATOR = '/';
+
     private final AttachmentPlacement placement;
     // Holds no cubes, only the pose item animations write to the bone of this attachment
     private final ModelPart pose = new ModelPart(List.of(), Map.of());
@@ -37,6 +39,14 @@ public abstract class JasperModelAttachment {
 
     public String name() {
         return placement.name();
+    }
+
+    @Nullable
+    public ModelPart part(String name) {
+        return null;
+    }
+
+    public void resetParts() {
     }
 
     // Called while the item model loads, for kinds that draw baked models
