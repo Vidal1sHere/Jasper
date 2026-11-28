@@ -2,6 +2,10 @@ package com.vidal1shere.jasper.client.item.attachment;
 
 import com.mojang.serialization.MapCodec;
 import com.vidal1shere.jasper.Jasper;
+import com.vidal1shere.jasper.client.model.attachment.ItemModelAttachment;
+import com.vidal1shere.jasper.client.model.attachment.ItemStackAttachment;
+import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
+import com.vidal1shere.jasper.client.model.attachment.ModelLayerAttachment;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;

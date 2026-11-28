@@ -74,14 +74,11 @@ public final class ItemAdapter {
         }
     }
 
-    public static void applyParts(LivingEntity entity, InteractionHand hand, PartLookup parts, Function<String, ModelPart> extra, boolean firstPersonView, PoseStack poseStack, float partialTick) {
+    public static void applyParts(LivingEntity entity, InteractionHand hand, PartLookup parts, Function<String, ModelPart> bones, boolean firstPersonView, PoseStack poseStack, float partialTick) {
         if (evaluate(entity, hand, firstPersonView, partialTick) == 0) {
             return;
         }
-        FRAMES.apply(bone -> {
-            ModelPart part = extra.apply(bone);
-            return part != null ? part : parts.part(bone);
-        }, NOT_PARTS);
+        FRAMES.apply(bones, NOT_PARTS);
         if (hasLocators() && (firstPersonView || LocatorCapture.inLevel())) {
             Matrix4f root = new Matrix4f(poseStack.last().pose());
             LocatorCapture.capture(entity, AnimationTarget.of(hand), FRAMES.frames(), FRAMES.size(), bone -> bone.equals(BONE) ? null : parts.matrix(root, bone), UnaryOperator.identity(), PIXEL);

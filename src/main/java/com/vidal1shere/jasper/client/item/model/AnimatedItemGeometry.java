@@ -7,7 +7,7 @@ import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.vidal1shere.jasper.Jasper;
 import com.vidal1shere.jasper.client.item.attachment.JasperAttachmentTypes;
-import com.vidal1shere.jasper.client.item.attachment.JasperModelAttachment;
+import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
 import com.vidal1shere.jasper.util.JsonFields;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.block.model.ItemOverrides;

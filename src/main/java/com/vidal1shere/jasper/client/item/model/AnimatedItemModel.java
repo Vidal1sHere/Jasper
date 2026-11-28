@@ -3,7 +3,8 @@ package com.vidal1shere.jasper.client.item.model;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
-import com.vidal1shere.jasper.client.item.attachment.JasperModelAttachment;
+import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
+import com.vidal1shere.jasper.client.model.attachment.ModelAttachments;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderType;
@@ -34,10 +35,7 @@ public class AnimatedItemModel extends Model {
     }
 
     protected void attach(JasperModelAttachment attachment) {
-        if (attachments.stream().anyMatch(other -> other.name().equals(attachment.name()))) {
-            throw new IllegalArgumentException(parts.owner() + " already has an attachment named " + attachment.name());
-        }
-        attachments.add(attachment);
+        ModelAttachments.add(attachments, attachment, parts.owner());
     }
 
     @Override

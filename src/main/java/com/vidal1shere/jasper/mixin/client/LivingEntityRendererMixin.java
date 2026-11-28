@@ -2,17 +2,22 @@ package com.vidal1shere.jasper.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.vidal1shere.jasper.client.effect.afterimage.Afterimages;
+import com.vidal1shere.jasper.client.entity.AnimatedModel;
+import com.vidal1shere.jasper.client.model.attachment.AttachmentContext;
 import com.vidal1shere.jasper.client.player.PlayerAdapter;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.List;
 
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
@@ -47,7 +52,8 @@ public abstract class LivingEntityRendererMixin {
     private void jasper$captureAfterimages(LivingEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
         if (Afterimages.wants(entity, AnimationTarget.MODEL, false)) {
             LivingEntityRenderer renderer = (LivingEntityRenderer) (Object) this;
-            Afterimages.capture(entity, renderer.getModel(), poseStack, packedLight, renderer.getTextureLocation(entity));
+            List<Afterimages.AttachmentDraw> attachments = renderer.getModel() instanceof AnimatedModel<?> model ? model.attachments().draws(AttachmentContext.entity(entity, partialTicks), poseStack, packedLight, OverlayTexture.NO_OVERLAY) : List.of();
+            Afterimages.capture(entity, renderer.getModel(), poseStack, packedLight, renderer.getTextureLocation(entity), attachments);
         }
     }
 

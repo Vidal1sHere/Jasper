@@ -3,6 +3,8 @@ package com.vidal1shere.jasper.client.entity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
+import com.vidal1shere.jasper.client.model.attachment.JasperModelAttachment;
+import com.vidal1shere.jasper.client.model.attachment.ModelAttachments;
 import com.vidal1shere.jasper.entity.AnimatedEntity;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -13,12 +15,16 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
+import java.util.ArrayList;
 import java.util.List;
 
 // Subclasses call super.setupAnim first and add their own logic after it
 @OnlyIn(Dist.CLIENT)
 public abstract class AnimatedModel<T extends LivingEntity & AnimatedEntity> extends HierarchicalModel<T> {
     private final PartLookup parts;
+    private final List<JasperModelAttachment> attached = new ArrayList<>();
+    @Nullable
+    private ModelAttachments attachments;
 
     protected AnimatedModel(ModelPart root) {
         this.parts = new PartLookup(root, getClass().getSimpleName());
@@ -30,6 +36,20 @@ public abstract class AnimatedModel<T extends LivingEntity & AnimatedEntity> ext
     }
 
     public abstract ModelPart head();
+
+    protected void attach(JasperModelAttachment attachment) {
+        if (attachments != null) {
+            throw new IllegalStateException(parts.owner() + " attaches " + attachment.name() + " after its attachments were used");
+        }
+        ModelAttachments.add(attached, attachment, parts.owner());
+    }
+
+    public ModelAttachments attachments() {
+        if (attachments == null) {
+            attachments = new ModelAttachments(parts, attached);
+        }
+        return attachments;
+    }
 
     public PartLookup parts() {
         return parts;
@@ -59,6 +79,7 @@ public abstract class AnimatedModel<T extends LivingEntity & AnimatedEntity> ext
     @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         root().getAllParts().forEach(ModelPart::resetPose);
+        attachments().resetPoses();
         EntityAdapter.apply(entity, this, ageInTicks, netHeadYaw, headPitch);
     }
 }

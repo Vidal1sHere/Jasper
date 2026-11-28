@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.vidal1shere.jasper.Jasper;
 import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
+import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.effect.EffectContext;
 import com.vidal1shere.jasper.client.effect.spec.Blend;
 import com.vidal1shere.jasper.client.effect.spec.Light;
@@ -16,6 +17,7 @@ import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.util.ClientView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -82,31 +84,23 @@ public final class Afterimages {
         return false;
     }
 
-    public static void capture(LivingEntity entity, EntityModel<?> model, PoseStack poseStack, int packedLight, ResourceLocation texture) {
-        capture(entity, AnimationTarget.MODEL, false, packedLight, texture, List.of(), effect -> {
-            if (effect.bones().isEmpty()) {
-                model.renderToBuffer(poseStack, RECORDER, packedLight, OverlayTexture.NO_OVERLAY, -1);
-            } else {
-                for (String bone : effect.bones()) {
-                    renderBone(model, bone, poseStack, packedLight);
-                }
-            }
-        });
+    public static void capture(LivingEntity entity, EntityModel<?> model, PoseStack poseStack, int packedLight, ResourceLocation texture, List<AttachmentDraw> attachments) {
+        capture(entity, AnimationTarget.MODEL, false, packedLight, texture, attachments, record(model, poseStack, packedLight, bone -> renderBone(model, bone, poseStack, packedLight)));
     }
 
     // The attachments are bones too, so an effect with bones copies the ones it names
     public static void captureItem(LivingEntity holder, AnimationTarget target, boolean hand, AnimatedItemModel model, PoseStack poseStack, int packedLight, ResourceLocation texture, List<AttachmentDraw> attachments) {
-        capture(holder, target, hand, packedLight, texture, attachments, effect -> {
+        capture(holder, target, hand, packedLight, texture, attachments, record(model, poseStack, packedLight, bone -> renderParts(model.parts(), bone, poseStack, packedLight)));
+    }
+
+    private static Consumer<AfterimageEffect> record(Model model, PoseStack poseStack, int packedLight, Consumer<String> renderBone) {
+        return effect -> {
             if (effect.bones().isEmpty()) {
                 model.renderToBuffer(poseStack, RECORDER, packedLight, OverlayTexture.NO_OVERLAY, -1);
             } else {
-                for (String bone : effect.bones()) {
-                    if (model.parts().has(bone)) {
-                        renderChain(model.parts().chain(bone), poseStack, packedLight);
-                    }
-                }
+                effect.bones().forEach(renderBone);
             }
-        });
+        };
     }
 
     private static void capture(LivingEntity entity, AnimationTarget target, boolean hand, int packedLight, ResourceLocation texture, List<AttachmentDraw> attachments, Consumer<AfterimageEffect> record) {
@@ -147,7 +141,13 @@ public final class Afterimages {
                 renderPlayerPart(PlayerBones.overlay(player, part), poseStack, packedLight);
             }
         } else if (model instanceof AnimatedModel<?> animated) {
-            renderChain(animated.chain(bone), poseStack, packedLight);
+            renderParts(animated.parts(), bone, poseStack, packedLight);
+        }
+    }
+
+    private static void renderParts(PartLookup parts, String bone, PoseStack poseStack, int packedLight) {
+        if (parts.has(bone)) {
+            renderChain(parts.chain(bone), poseStack, packedLight);
         }
     }
 

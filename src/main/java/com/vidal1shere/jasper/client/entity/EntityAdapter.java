@@ -43,7 +43,7 @@ public final class EntityAdapter {
         double now = entity.level().getGameTime() + partialTick;
         drive(entity, data, now);
         FRAMES.evaluate(entity, AnimationTarget.MODEL, InteractionHand.MAIN_HAND, partialTick);
-        FRAMES.apply(model.parts()::part, Set.of());
+        FRAMES.apply(model.attachments()::bone, Set.of());
         look(model.head(), netHeadYaw, headPitch);
         frameEntity = entity;
         frameModel = model;

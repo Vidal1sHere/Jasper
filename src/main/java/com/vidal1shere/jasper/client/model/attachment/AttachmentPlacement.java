@@ -1,4 +1,4 @@
-package com.vidal1shere.jasper.client.item.attachment;
+package com.vidal1shere.jasper.client.model.attachment;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
