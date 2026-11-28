@@ -18,6 +18,7 @@ public final class JasperAttachmentTypes {
     public static final ResourceLocation ITEM_MODEL = register(Jasper.id("item_model"), ItemModelAttachment.CODEC);
     public static final ResourceLocation ITEM = register(Jasper.id("item"), ItemStackAttachment.CODEC);
     public static final ResourceLocation PLAYER_ARM = register(Jasper.id("player_arm"), PlayerArmAttachment.CODEC);
+    public static final ResourceLocation MODEL_LAYER = register(Jasper.id("model_layer"), ModelLayerAttachment.CODEC);
 
     public static ResourceLocation register(ResourceLocation id, MapCodec<? extends JasperModelAttachment> codec) {
         if (TYPES.putIfAbsent(id, codec) != null) {
