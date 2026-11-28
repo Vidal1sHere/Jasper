@@ -16,6 +16,7 @@ import com.vidal1shere.jasper.layer.ItemAnimationDriver;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.JasperLayers;
 import com.vidal1shere.jasper.layer.Layer;
+import com.vidal1shere.jasper.layer.PlayOptions;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -92,6 +93,7 @@ public final class ItemAdapter {
             return;
         }
         double now = entity.level().getGameTime() + partialTick;
+        stopOnSwap(entity, hand, data, now);
         for (Layer layer : JasperLayers.sorted()) {
             ItemAnimationDriver driver = item == null ? null : item.driver(layer);
             if (driver != null) {
@@ -101,6 +103,19 @@ public final class ItemAdapter {
             LayerState track = data.existing(AnimationTarget.of(hand), layer);
             if (track != null && track.driverSeen()) {
                 track.drive(null, now);
+            }
+        }
+    }
+
+    private static void stopOnSwap(LivingEntity entity, InteractionHand hand, ClientAnimationData data, double now) {
+        AnimationTarget target = AnimationTarget.of(hand);
+        if (!data.swapped(target, entity.getItemInHand(hand).getItem())) {
+            return;
+        }
+        for (Layer layer : JasperLayers.sorted()) {
+            LayerState track = data.existing(target, layer);
+            if (track != null) {
+                track.play(null, (long) now, PlayOptions.DEFAULT);
             }
         }
     }
