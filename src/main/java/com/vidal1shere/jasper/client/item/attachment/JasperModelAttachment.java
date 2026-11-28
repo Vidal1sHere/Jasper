@@ -1,6 +1,7 @@
 package com.vidal1shere.jasper.client.item.attachment;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.vidal1shere.jasper.item.AnimatedItem;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -57,6 +58,10 @@ public abstract class JasperModelAttachment {
     }
 
     public abstract void render(AttachmentContext context, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay);
+
+    protected boolean hasFoil(AttachmentContext context) {
+        return context.stack().getItem() instanceof AnimatedItem item ? item.hasAttachmentFoil(context.stack(), name()) : context.stack().hasFoil();
+    }
 
     // The texture of what render draws, for afterimages that copy the texture; null leaves it out of them
     @Nullable

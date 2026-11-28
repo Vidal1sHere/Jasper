@@ -65,7 +65,7 @@ public class ModelLayerAttachment extends JasperModelAttachment {
         }
         poseStack.pushPose();
         poseStack.scale(-1.0F, -1.0F, 1.0F);
-        part.render(poseStack, ItemRenderer.getFoilBufferDirect(buffer, RenderType.entityCutoutNoCull(texture), false, context.stack().hasFoil()), packedLight, packedOverlay);
+        part.render(poseStack, ItemRenderer.getFoilBufferDirect(buffer, RenderType.entityCutoutNoCull(texture), false, hasFoil(context)), packedLight, packedOverlay);
         poseStack.popPose();
     }
 

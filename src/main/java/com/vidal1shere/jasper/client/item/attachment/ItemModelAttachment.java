@@ -69,7 +69,7 @@ public class ItemModelAttachment extends JasperModelAttachment {
         ItemRenderer renderer = Minecraft.getInstance().getItemRenderer();
         for (BakedModel pass : baked.getRenderPasses(context.stack(), true)) {
             for (RenderType type : pass.getRenderTypes(context.stack(), true)) {
-                renderer.renderModelLists(pass, context.stack(), packedLight, packedOverlay, poseStack, ItemRenderer.getFoilBufferDirect(buffer, type, true, context.stack().hasFoil()));
+                renderer.renderModelLists(pass, context.stack(), packedLight, packedOverlay, poseStack, ItemRenderer.getFoilBufferDirect(buffer, type, true, hasFoil(context)));
             }
         }
     }

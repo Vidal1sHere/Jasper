@@ -80,4 +80,8 @@ public interface AnimatedItem {
     default ItemAnimationDriver driver(Layer layer) {
         return null;
     }
+
+    default boolean hasAttachmentFoil(ItemStack stack, String attachment) {
+        return stack.hasFoil();
+    }
 }
