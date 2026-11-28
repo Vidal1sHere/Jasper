@@ -57,6 +57,10 @@ public final class LayerState {
         return driverSeen;
     }
 
+    public boolean isPlaying(double now) {
+        return played != null && playAlive(now);
+    }
+
     private boolean playAlive(double now) {
         JasperAnimation animation = loader.get(played);
         if (animation == null) {
