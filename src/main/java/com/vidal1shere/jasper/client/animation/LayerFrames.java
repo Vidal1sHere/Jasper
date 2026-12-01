@@ -94,6 +94,19 @@ public final class LayerFrames {
         return layers.contains(layer);
     }
 
+    public boolean hasLocators() {
+        for (int f = 0; f < size; f++) {
+            TrackFrame frame = frames.get(f);
+            for (int i = 0; i < frame.size(); i++) {
+                JasperAnimation animation = frame.animation(i);
+                if (animation != null && !animation.locators().isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public void apply(Function<String, ModelPart> parts, Set<String> ignored) {
         for (int f = 0; f < size; f++) {
             TrackFrame frame = frames.get(f);

@@ -1,8 +1,10 @@
 package com.vidal1shere.jasper.client.attachment.builtin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.vidal1shere.jasper.client.armor.render.JasperArmorRenderer;
 import com.vidal1shere.jasper.client.attachment.AttachmentContext;
 import com.vidal1shere.jasper.client.attachment.AttachmentPlacement;
 import com.vidal1shere.jasper.client.attachment.JasperModelAttachment;
@@ -31,26 +33,38 @@ import java.util.Map;
 /*
  * jasper:player_arm, the arm and sleeve of the player model of the holder, with its skin, first person only (in third person the
  * player model has its own arm). The shoulder pivot sits at the attachment; without a player holder, the default wide skin.
+ * With armor, the arm of a worn Jasper chestplate draws over it.
  */
 @OnlyIn(Dist.CLIENT)
 public class PlayerArmAttachment extends JasperModelAttachment {
     public static final MapCodec<PlayerArmAttachment> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             AttachmentPlacement.CODEC.forGetter(JasperModelAttachment::placement),
-            HumanoidArm.CODEC.fieldOf("arm").forGetter(PlayerArmAttachment::arm)
+            HumanoidArm.CODEC.fieldOf("arm").forGetter(PlayerArmAttachment::arm),
+            Codec.BOOL.optionalFieldOf("armor", true).forGetter(PlayerArmAttachment::armor)
     ).apply(instance, PlayerArmAttachment::new));
 
     private static final ModelPart SAVED_ARM = new ModelPart(List.of(), Map.of());
     private static final ModelPart SAVED_SLEEVE = new ModelPart(List.of(), Map.of());
 
     private final HumanoidArm arm;
+    private final boolean armor;
 
     public PlayerArmAttachment(AttachmentPlacement placement, HumanoidArm arm) {
+        this(placement, arm, true);
+    }
+
+    public PlayerArmAttachment(AttachmentPlacement placement, HumanoidArm arm, boolean armor) {
         super(placement);
         this.arm = arm;
+        this.armor = armor;
     }
 
     public HumanoidArm arm() {
         return arm;
+    }
+
+    public boolean armor() {
+        return armor;
     }
 
     @Override
@@ -67,7 +81,7 @@ public class PlayerArmAttachment extends JasperModelAttachment {
         boolean left = arm == HumanoidArm.LEFT;
         ModelPart armPart = left ? model.leftArm : model.rightArm;
         ModelPart sleevePart = left ? model.leftSleeve : model.rightSleeve;
-        boolean sleeve = player == null || player.isModelPartShown(left ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE);
+        boolean sleeve = player == null || player.isModelPartShown(left ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE) && !(armor && JasperArmorRenderer.coversSleeve(player, arm));
         // The parts are shared by every player of that renderer, so their pose is put back
         SAVED_ARM.copyFrom(armPart);
         SAVED_SLEEVE.copyFrom(sleevePart);
@@ -82,6 +96,9 @@ public class PlayerArmAttachment extends JasperModelAttachment {
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         armPart.render(poseStack, buffer.getBuffer(RenderType.entitySolid(texture)), packedLight, OverlayTexture.NO_OVERLAY);
         sleevePart.render(poseStack, buffer.getBuffer(RenderType.entityTranslucent(texture)), packedLight, OverlayTexture.NO_OVERLAY);
+        if (armor && player != null) {
+            JasperArmorRenderer.renderArm(player, arm, armPart, poseStack, buffer, packedLight);
+        }
         poseStack.popPose();
         armPart.copyFrom(SAVED_ARM);
         sleevePart.copyFrom(SAVED_SLEEVE);

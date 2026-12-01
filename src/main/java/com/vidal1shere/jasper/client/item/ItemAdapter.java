@@ -69,7 +69,7 @@ public final class ItemAdapter {
         for (int f = 0; f < FRAMES.size(); f++) {
             apply(FRAMES.frame(f), poseStack);
         }
-        if (hasLocators()) {
+        if (FRAMES.hasLocators()) {
             Matrix4f item = new Matrix4f(poseStack.last().pose());
             LocatorCapture.capture(entity, AnimationTarget.of(hand), FRAMES.frames(), FRAMES.size(), bone -> bone.equals(BONE) ? item : null, UnaryOperator.identity(), PIXEL);
         }
@@ -80,7 +80,7 @@ public final class ItemAdapter {
             return;
         }
         FRAMES.apply(bones, NOT_PARTS);
-        if (hasLocators() && (firstPersonView || LocatorCapture.inLevel())) {
+        if (FRAMES.hasLocators() && (firstPersonView || LocatorCapture.inLevel())) {
             Matrix4f root = new Matrix4f(poseStack.last().pose());
             LocatorCapture.capture(entity, AnimationTarget.of(hand), FRAMES.frames(), FRAMES.size(), bone -> bone.equals(BONE) ? null : parts.matrix(root, bone), UnaryOperator.identity(), PIXEL);
         }
@@ -126,19 +126,6 @@ public final class ItemAdapter {
         }
         firstPerson = firstPersonView;
         return FRAMES.evaluate(entity, AnimationTarget.of(hand), hand, partialTick);
-    }
-
-    private static boolean hasLocators() {
-        for (int f = 0; f < FRAMES.size(); f++) {
-            TrackFrame frame = FRAMES.frame(f);
-            for (int i = 0; i < frame.size(); i++) {
-                JasperAnimation animation = frame.animation(i);
-                if (animation != null && !animation.locators().isEmpty()) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     private static boolean isActive(@Nullable LayerState track, double now) {

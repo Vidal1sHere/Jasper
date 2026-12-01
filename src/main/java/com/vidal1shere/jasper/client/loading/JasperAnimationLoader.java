@@ -53,6 +53,7 @@ public final class JasperAnimationLoader extends SimplePreparableReloadListener<
     public static final JasperAnimationLoader ITEM = new JasperAnimationLoader("jasper/animation/item", "item", null, Set.of("pivot"));
     public static final JasperAnimationLoader PLAYER = new JasperAnimationLoader("jasper/animation/player", "player", PlayerBones.ALL, POSE_FIELDS);
     public static final JasperAnimationLoader ENTITY = new JasperAnimationLoader("jasper/animation/entity", "entity", null, POSE_FIELDS);
+    public static final JasperAnimationLoader ARMOR = new JasperAnimationLoader("jasper/animation/armor", "armor", null, Set.of("blend_mode", "bone_modes"));
 
     private final String directory;
     private final String kind;
@@ -74,6 +75,7 @@ public final class JasperAnimationLoader extends SimplePreparableReloadListener<
         event.registerReloadListener(ITEM);
         event.registerReloadListener(PLAYER);
         event.registerReloadListener(ENTITY);
+        event.registerReloadListener(ARMOR);
     }
 
     public void register(ResourceLocation id, Supplier<JasperAnimation> animation) {

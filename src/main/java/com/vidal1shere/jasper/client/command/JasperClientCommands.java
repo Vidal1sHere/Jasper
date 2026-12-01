@@ -28,8 +28,9 @@ public final class JasperClientCommands {
         int items = JasperAnimationLoader.ITEM.reload(manager);
         int players = JasperAnimationLoader.PLAYER.reload(manager);
         int entities = JasperAnimationLoader.ENTITY.reload(manager);
+        int armorAnimations = JasperAnimationLoader.ARMOR.reload(manager);
         int armor = ArmorDefinitions.INSTANCE.reload(manager);
-        context.getSource().sendSuccess(() -> Component.literal("Reloaded " + items + " item, " + players + " player and " + entities + " entity animations and " + armor + " armor definitions; errors go to the log"), false);
-        return items + players + entities + armor;
+        context.getSource().sendSuccess(() -> Component.literal("Reloaded " + items + " item, " + players + " player, " + entities + " entity and " + armorAnimations + " armor animations and " + armor + " armor definitions; errors go to the log"), false);
+        return items + players + entities + armorAnimations + armor;
     }
 }

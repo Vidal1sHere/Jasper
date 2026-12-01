@@ -146,13 +146,14 @@ public final class ClientEffects {
 
     private static boolean visible(Entity entity, AnimationTarget target, EffectEntry effect, long now) {
         boolean firstPerson = entity == Minecraft.getInstance().player && ClientView.isFirstPerson(entity);
-        if (target == AnimationTarget.MODEL) {
+        // Armor is seen like the model, except on the first person arm
+        if (target == AnimationTarget.MODEL || !target.isHand() && !firstPerson) {
             return !firstPerson;
         }
-        if (firstPerson || !effect.effect().placed()) {
+        if (target.isHand() && (firstPerson || !effect.effect().placed())) {
             return true;
         }
-        // Outside first person only 3D items capture hand locators; a flat item's effects would land at the feet
+        // Hands outside first person and armor in first person fire only on fresh locators: 3D item parts, the first person armor arm; elsewhere they would land at the feet
         LocatorData data = entity.getExistingDataOrNull(ClientAttachments.LOCATORS);
         if (data == null || effect.locator() == null && effect.effect().locators().isEmpty()) {
             return false;

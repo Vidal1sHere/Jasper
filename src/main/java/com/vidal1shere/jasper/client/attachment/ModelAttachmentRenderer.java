@@ -42,6 +42,19 @@ public final class ModelAttachmentRenderer {
         }
     }
 
+    // The JSON ones, then the ones of the model class; a code attachment named like a JSON one is dropped
+    public static ModelAttachmentRenderer of(PartLookup parts, List<JasperModelAttachment> json, List<JasperModelAttachment> code) {
+        List<JasperModelAttachment> all = new ArrayList<>(json);
+        for (JasperModelAttachment attachment : code) {
+            if (json.stream().noneMatch(other -> other.name().equals(attachment.name()))) {
+                all.add(attachment);
+            } else {
+                LOGGER.error("{} declares an attachment named '{}' in code and in its JSON, the JSON one is used", parts.owner(), attachment.name());
+            }
+        }
+        return new ModelAttachmentRenderer(parts, all);
+    }
+
     public static void add(List<JasperModelAttachment> attachments, JasperModelAttachment attachment, String owner) {
         if (attachments.stream().anyMatch(other -> other.name().equals(attachment.name()))) {
             throw new IllegalArgumentException(owner + " already has an attachment named " + attachment.name());
@@ -101,7 +114,7 @@ public final class ModelAttachmentRenderer {
         poseStack.popPose();
     }
 
-    // At the transform of its bone, a model part first, else another attachment, then its own placement; false when the bone does not exist or the chain loops
+    // At the transform of its bone, a model part first, else another attachment, then its own placement; false when the bone does not exist, is hidden or the chain loops
     private boolean place(JasperModelAttachment attachment, PoseStack poseStack, int depth) {
         if (depth > MAX_CHAIN) {
             if (loops.add(attachment)) {
@@ -113,6 +126,9 @@ public final class ModelAttachmentRenderer {
         List<ModelPart> chain = parts.has(placement.bone()) ? parts.chain(placement.bone()) : null;
         if (chain != null) {
             for (ModelPart part : chain) {
+                if (!part.visible) {
+                    return false;
+                }
                 part.translateAndRotate(poseStack);
             }
             // Back to Y up at the bone

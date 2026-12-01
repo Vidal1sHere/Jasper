@@ -7,6 +7,8 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.vidal1shere.jasper.Jasper;
 import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
+import com.vidal1shere.jasper.client.armor.ArmorBones;
+import com.vidal1shere.jasper.client.armor.model.AnimatedArmorModel;
 import com.vidal1shere.jasper.client.effect.EffectContext;
 import com.vidal1shere.jasper.client.effect.spec.Blend;
 import com.vidal1shere.jasper.client.effect.spec.Light;
@@ -93,6 +95,46 @@ public final class Afterimages {
         capture(holder, target, hand, packedLight, texture, attachments, record(model, poseStack, packedLight, bone -> renderParts(model.parts(), bone, poseStack, packedLight)));
     }
 
+    // Armor draws after the model, which already took its copies of this frame, so the armor joins those
+    public static boolean wantsArmor(LivingEntity wearer) {
+        if (COPIES.isEmpty() || !LocatorCapture.inLevel()) {
+            return false;
+        }
+        double now = wearer.level().getGameTime() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        for (Copy copy : COPIES) {
+            if (copy.born == now && matches(copy.owner, wearer, AnimationTarget.MODEL, false)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Bones pick the armor bones riding those player bones
+    public static void captureArmor(LivingEntity wearer, AnimatedArmorModel model, PoseStack poseStack, int packedLight, ResourceLocation texture, List<AttachmentDraw> attachments) {
+        double now = wearer.level().getGameTime() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        for (int c = 0; c < COPIES.size(); c++) {
+            Copy copy = COPIES.get(c);
+            if (copy.born != now || !matches(copy.owner, wearer, AnimationTarget.MODEL, false)) {
+                continue;
+            }
+            AfterimageEffect effect = copy.owner.effect;
+            RECORDER.start();
+            if (effect.bones().isEmpty() || effect.bones().contains(PlayerBones.ROOT)) {
+                model.renderToBuffer(poseStack, RECORDER, packedLight, OverlayTexture.NO_OVERLAY, -1);
+            } else {
+                for (String bone : model.bones()) {
+                    if (effect.bones().contains(ArmorBones.playerBone(bone))) {
+                        renderChain(model.parts().chain(bone), poseStack, packedLight);
+                    }
+                }
+            }
+            List<Mesh> meshes = new ArrayList<>(copy.meshes);
+            meshes.add(new Mesh(RECORDER.finish(), effect.texture() ? texture : null));
+            addAttachments(effect, attachments, meshes);
+            COPIES.set(c, new Copy(copy.owner, List.copyOf(meshes), center(meshes), copy.origin, copy.light, copy.born));
+        }
+    }
+
     private static Consumer<AfterimageEffect> record(Model model, PoseStack poseStack, int packedLight, Consumer<String> renderBone) {
         return effect -> {
             if (effect.bones().isEmpty()) {
@@ -115,18 +157,22 @@ public final class Afterimages {
             record.accept(effect);
             List<Mesh> meshes = new ArrayList<>();
             meshes.add(new Mesh(RECORDER.finish(), effect.texture() ? texture : null));
-            for (AttachmentDraw attachment : attachments) {
-                // A textured copy needs the texture the attachment drew with, without one it is left out
-                if (!effect.bones().isEmpty() && !effect.bones().contains(attachment.name()) || effect.texture() && attachment.texture() == null) {
-                    continue;
-                }
-                RECORDER.start();
-                attachment.draw().accept(RECORDING);
-                meshes.add(new Mesh(RECORDER.finish(), effect.texture() ? attachment.texture() : null));
-            }
+            addAttachments(effect, attachments, meshes);
             int light = effect.light() == Light.FULL ? LightTexture.FULL_BRIGHT : packedLight;
             COPIES.add(new Copy(afterimage, List.copyOf(meshes), center(meshes), camera, light, now));
             afterimage.copied(now);
+        }
+    }
+
+    private static void addAttachments(AfterimageEffect effect, List<AttachmentDraw> attachments, List<Mesh> meshes) {
+        for (AttachmentDraw attachment : attachments) {
+            // A textured copy needs the texture the attachment drew with, without one it is left out
+            if (!effect.bones().isEmpty() && !effect.bones().contains(attachment.name()) || effect.texture() && attachment.texture() == null) {
+                continue;
+            }
+            RECORDER.start();
+            attachment.draw().accept(RECORDING);
+            meshes.add(new Mesh(RECORDER.finish(), effect.texture() ? attachment.texture() : null));
         }
     }
 

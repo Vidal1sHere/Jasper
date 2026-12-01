@@ -63,7 +63,7 @@ public final class EffectContext {
         return bound;
     }
 
-    // A hand target seen from its own eyes is recorded and drawn in the hand pass
+    // A hand or armor target seen from its own eyes is recorded and drawn in the hand pass, armor only fires there on the arm
     public boolean inHandPass() {
         return target != AnimationTarget.MODEL && ClientView.isFirstPerson(entity);
     }

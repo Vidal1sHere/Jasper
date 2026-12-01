@@ -40,8 +40,11 @@ public final class ClientAnimations {
     }
 
     private static JasperAnimationLoader loader(Entity entity, AnimationTarget target) {
-        if (target != AnimationTarget.MODEL) {
+        if (target.isHand()) {
             return JasperAnimationLoader.ITEM;
+        }
+        if (target.slot() != null) {
+            return JasperAnimationLoader.ARMOR;
         }
         return entity instanceof Player ? JasperAnimationLoader.PLAYER : JasperAnimationLoader.ENTITY;
     }

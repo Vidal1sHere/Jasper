@@ -39,6 +39,16 @@ public final class ArmorBones {
         return DEFAULTS.getOrDefault(slot, Set.of());
     }
 
+    // The player bone an armor bone rides, the name afterimage bones use
+    public static String playerBone(String bone) {
+        return switch (bone) {
+            case WAIST -> TORSO;
+            case RIGHT_BOOT -> RIGHT_LEG;
+            case LEFT_BOOT -> LEFT_LEG;
+            default -> bone;
+        };
+    }
+
     public static ModelPart part(HumanoidModel<?> model, String bone) {
         return switch (bone) {
             case HEAD -> model.head;

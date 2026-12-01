@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.logging.LogUtils;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.armor.ArmorBones;
+import com.vidal1shere.jasper.client.attachment.JasperModelAttachment;
+import com.vidal1shere.jasper.client.attachment.ModelAttachmentRenderer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
@@ -13,7 +15,10 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -23,6 +28,7 @@ public class AnimatedArmorModel extends Model {
 
     private final PartLookup parts;
     private final Map<String, ModelPart> bones = new LinkedHashMap<>();
+    private final List<JasperModelAttachment> attachments = new ArrayList<>();
 
     public AnimatedArmorModel(ModelPart root, String name) {
         super(RenderType::armorCutoutNoCull);
@@ -41,14 +47,53 @@ public class AnimatedArmorModel extends Model {
         return parts;
     }
 
-    // Each armor bone takes the pose of its humanoid part, hidden when the piece does not show it or the part is hidden
+    // The armor bones this model has, by name
+    public Set<String> bones() {
+        return Collections.unmodifiableSet(bones.keySet());
+    }
+
+    // Drawn with the attachments of the armor definition, which come first
+    public List<JasperModelAttachment> attachments() {
+        return Collections.unmodifiableList(attachments);
+    }
+
+    protected void attach(JasperModelAttachment attachment) {
+        ModelAttachmentRenderer.add(attachments, attachment, parts.owner());
+    }
+
+    // Each armor bone takes the pose of its humanoid part as its rest pose, so replace animations play on top of the body
     public void follow(HumanoidModel<?> body, Set<String> shown) {
         for (Map.Entry<String, ModelPart> entry : bones.entrySet()) {
             ModelPart part = ArmorBones.part(body, entry.getKey());
             ModelPart bone = entry.getValue();
             bone.copyFrom(part);
             bone.visible = part.visible && shown.contains(entry.getKey());
+            if (body.young) {
+                baby(bone, body, entry.getKey().equals(ArmorBones.HEAD));
+            }
+            bone.setInitialPose(bone.storePose());
         }
+    }
+
+    // Only that arm bone shows, on the arm the first person hand draws
+    public void followArm(String arm, ModelPart part) {
+        for (Map.Entry<String, ModelPart> entry : bones.entrySet()) {
+            ModelPart bone = entry.getValue();
+            bone.copyFrom(part);
+            bone.visible = entry.getKey().equals(arm);
+            bone.setInitialPose(bone.storePose());
+        }
+    }
+
+    // The scale and offset AgeableListModel.renderToBuffer gives the head or the body parts of a young model, folded into the bone
+    private static void baby(ModelPart bone, HumanoidModel<?> body, boolean head) {
+        float scale = head ? (body.scaleHead ? 1.5F / body.babyHeadScale : 1.0F) : 1.0F / body.babyBodyScale;
+        bone.x *= scale;
+        bone.y = (bone.y + (head ? body.babyYHeadOffset : body.bodyYOffset)) * scale;
+        bone.z = (bone.z + (head ? body.babyZHeadOffset : 0.0F)) * scale;
+        bone.xScale *= scale;
+        bone.yScale *= scale;
+        bone.zScale *= scale;
     }
 
     @Override

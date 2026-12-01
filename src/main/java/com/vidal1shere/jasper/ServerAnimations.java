@@ -13,6 +13,8 @@ import com.vidal1shere.jasper.network.JasperNetwork;
 import com.vidal1shere.jasper.registry.JasperAttachments;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -69,10 +71,15 @@ public final class ServerAnimations {
     }
 
     private static void start(LivingEntity entity, LayerKey key, ResourceLocation animation, long startTick, PlayOptions options) {
-        Item item = key.layer().policy().endsOn(EndCondition.ITEM_CHANGE) ? entity.getItemInHand(options.hand()).getItem() : Items.AIR;
+        Item item = key.layer().policy().endsOn(EndCondition.ITEM_CHANGE) ? item(entity, key.target(), options.hand()) : Items.AIR;
         PlayingAnimation playing = new PlayingAnimation(key, animation, startTick, options, item);
         entity.getData(JasperAttachments.ANIMATIONS).playing().put(key, playing);
         JasperNetwork.sendAnimation(entity, playing);
+    }
+
+    private static Item item(LivingEntity entity, AnimationTarget target, InteractionHand hand) {
+        EquipmentSlot slot = target.slot();
+        return (slot != null ? entity.getItemBySlot(slot) : entity.getItemInHand(hand)).getItem();
     }
 
     private static void end(LivingEntity entity, EndCondition condition) {
@@ -115,7 +122,7 @@ public final class ServerAnimations {
             return;
         }
         for (PlayingAnimation playing : List.copyOf(tracks.playing().values())) {
-            if (playing.key().layer().policy().endsOn(EndCondition.ITEM_CHANGE) && entity.getItemInHand(playing.options().hand()).getItem() != playing.item()) {
+            if (playing.key().layer().policy().endsOn(EndCondition.ITEM_CHANGE) && item(entity, playing.key().target(), playing.options().hand()) != playing.item()) {
                 stop(entity, playing.key().layer(), playing.key().target());
             }
         }

@@ -1,6 +1,7 @@
 package com.vidal1shere.jasper.client.attachment;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.vidal1shere.jasper.item.AnimatedArmor;
 import com.vidal1shere.jasper.item.AnimatedItem;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -60,6 +61,10 @@ public abstract class JasperModelAttachment {
     public abstract void render(AttachmentContext context, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay);
 
     protected boolean hasFoil(AttachmentContext context) {
+        // Worn: a holder without a hand, since an item on the ground has neither
+        if (context.holder() != null && context.hand() == null && context.stack().getItem() instanceof AnimatedArmor armor) {
+            return armor.hasArmorAttachmentFoil(context.stack(), name());
+        }
         return context.stack().getItem() instanceof AnimatedItem item ? item.hasAttachmentFoil(context.stack(), name()) : context.stack().hasFoil();
     }
 
