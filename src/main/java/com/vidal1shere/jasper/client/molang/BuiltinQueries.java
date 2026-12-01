@@ -5,6 +5,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix3f;
@@ -38,6 +39,7 @@ public final class BuiltinQueries {
         context.set(MolangQuery.LOOK_Y_ROTATION, context.query(MolangQuery.HEAD_Y_ROTATION));
         context.set(MolangQuery.HAND_SIDE, isLeftArm(entity, hand) ? -1.0F : 1.0F);
         context.set(MolangQuery.IS_FIRST_PERSON, ClientView.isFirstPerson(entity));
+        context.set(MolangQuery.SATURATION, entity instanceof Player player ? player.getFoodData().getSaturationLevel() : 0.0F);
         for (QuerySource source : SOURCES) {
             source.fill(context, entity, hand, partialTick);
         }

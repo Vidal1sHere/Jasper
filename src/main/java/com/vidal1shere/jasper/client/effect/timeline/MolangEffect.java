@@ -24,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.Map;
+import java.util.function.Function;
 
 @OnlyIn(Dist.CLIENT)
 public final class MolangEffect {
@@ -33,12 +34,30 @@ public final class MolangEffect {
     private final MapCodec<? extends AnimationEffect> codec;
     private final JsonObject json;
     private final Map<String, MolangValue> expressions;
+    @Nullable
+    private final Function<MolangContext, AnimationEffect> factory;
     private boolean warned;
 
     public MolangEffect(MapCodec<? extends AnimationEffect> codec, JsonObject json, Map<String, MolangValue> expressions) {
+        this(codec, json, expressions, null);
+    }
+
+    private MolangEffect(@Nullable MapCodec<? extends AnimationEffect> codec, @Nullable JsonObject json, Map<String, MolangValue> expressions, @Nullable Function<MolangContext, AnimationEffect> factory) {
         this.codec = codec;
         this.json = json;
         this.expressions = expressions;
+        this.factory = factory;
+    }
+
+    public static MolangEffect of(Function<MolangContext, AnimationEffect> factory) {
+        return new MolangEffect(null, null, Map.of(), factory);
+    }
+
+    public AnimationEffect placeholder() {
+        if (factory == null) {
+            throw new IllegalStateException("Only effects made with MolangEffect.of have a placeholder");
+        }
+        return factory.apply(new MolangContext());
     }
 
     @Nullable
@@ -57,6 +76,9 @@ public final class MolangEffect {
             }
         }
         CONTEXT.set(MolangQuery.ANIM_TIME, animTime);
+        if (factory != null) {
+            return factory.apply(CONTEXT);
+        }
         JsonElement resolved = substitute(json);
         return EffectCodecs.resolving(() -> codec.decode(JsonOps.INSTANCE, JsonOps.INSTANCE.getMap(resolved).getOrThrow()))
                 .resultOrPartial(message -> {
