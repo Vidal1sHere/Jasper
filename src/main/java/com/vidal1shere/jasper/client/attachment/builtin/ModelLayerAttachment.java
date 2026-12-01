@@ -2,14 +2,13 @@ package com.vidal1shere.jasper.client.attachment.builtin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.attachment.AttachmentContext;
 import com.vidal1shere.jasper.client.attachment.AttachmentPlacement;
 import com.vidal1shere.jasper.client.attachment.JasperModelAttachment;
+import com.vidal1shere.jasper.util.LayerLocations;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -26,10 +25,9 @@ import org.slf4j.Logger;
 @OnlyIn(Dist.CLIENT)
 public class ModelLayerAttachment extends JasperModelAttachment {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Codec<ModelLayerLocation> LAYER_CODEC = Codec.STRING.comapFlatMap(ModelLayerAttachment::layer, layer -> layer.getModel() + "#" + layer.getLayer());
     public static final MapCodec<ModelLayerAttachment> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             AttachmentPlacement.CODEC.forGetter(JasperModelAttachment::placement),
-            LAYER_CODEC.fieldOf("model").forGetter(ModelLayerAttachment::model),
+            LayerLocations.CODEC.fieldOf("model").forGetter(ModelLayerAttachment::model),
             ResourceLocation.CODEC.fieldOf("texture").forGetter(ModelLayerAttachment::texture)
     ).apply(instance, ModelLayerAttachment::new));
 
@@ -97,12 +95,5 @@ public class ModelLayerAttachment extends JasperModelAttachment {
             }
         }
         return root;
-    }
-
-    private static DataResult<ModelLayerLocation> layer(String value) {
-        int split = value.indexOf('#');
-        String id = split < 0 ? value : value.substring(0, split);
-        String layer = split < 0 ? "main" : value.substring(split + 1);
-        return ResourceLocation.read(id).map(location -> new ModelLayerLocation(location, layer));
     }
 }

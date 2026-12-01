@@ -2,6 +2,7 @@ package com.vidal1shere.jasper.client.command;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.vidal1shere.jasper.Jasper;
+import com.vidal1shere.jasper.client.armor.definition.ArmorDefinitions;
 import com.vidal1shere.jasper.client.loading.JasperAnimationLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
@@ -27,7 +28,8 @@ public final class JasperClientCommands {
         int items = JasperAnimationLoader.ITEM.reload(manager);
         int players = JasperAnimationLoader.PLAYER.reload(manager);
         int entities = JasperAnimationLoader.ENTITY.reload(manager);
-        context.getSource().sendSuccess(() -> Component.literal("Reloaded " + items + " item, " + players + " player and " + entities + " entity animations; errors go to the log"), false);
-        return items + players + entities;
+        int armor = ArmorDefinitions.INSTANCE.reload(manager);
+        context.getSource().sendSuccess(() -> Component.literal("Reloaded " + items + " item, " + players + " player and " + entities + " entity animations and " + armor + " armor definitions; errors go to the log"), false);
+        return items + players + entities + armor;
     }
 }

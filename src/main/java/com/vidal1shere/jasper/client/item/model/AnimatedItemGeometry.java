@@ -9,6 +9,7 @@ import com.vidal1shere.jasper.Jasper;
 import com.vidal1shere.jasper.client.attachment.JasperModelAttachments;
 import com.vidal1shere.jasper.client.attachment.JasperModelAttachment;
 import com.vidal1shere.jasper.util.JsonFields;
+import com.vidal1shere.jasper.util.LayerLocations;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -104,8 +105,7 @@ public record AnimatedItemGeometry(ModelLayerLocation model, ResourceLocation te
     }
 
     private static ModelLayerLocation layer(String value) {
-        int split = value.indexOf('#');
-        return split < 0 ? new ModelLayerLocation(parse(value), "main") : new ModelLayerLocation(parse(value.substring(0, split)), value.substring(split + 1));
+        return LayerLocations.parse(value).getOrThrow(message -> new JsonParseException("Invalid model '" + value + "' in a " + LOADER_ID + " model: " + message));
     }
 
     private static ResourceLocation parse(String value) {
