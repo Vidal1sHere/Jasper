@@ -8,7 +8,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.vidal1shere.jasper.client.animation.keyframe.BoneChannels;
 import com.vidal1shere.jasper.client.animation.keyframe.BoneTimeline;
-import com.vidal1shere.jasper.client.animation.keyframe.Easing;
+import com.vidal1shere.jasper.util.Easing;
 import com.vidal1shere.jasper.client.animation.keyframe.BoneKeyframe;
 import com.vidal1shere.jasper.client.molang.MolangParser;
 import com.vidal1shere.jasper.client.molang.MolangValue;

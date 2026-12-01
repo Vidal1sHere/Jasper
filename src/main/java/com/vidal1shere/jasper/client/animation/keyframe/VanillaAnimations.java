@@ -1,5 +1,6 @@
 package com.vidal1shere.jasper.client.animation.keyframe;
 
+import com.vidal1shere.jasper.util.Easing;
 import com.vidal1shere.jasper.client.animation.JasperAnimation;
 import net.minecraft.client.animation.AnimationChannel;
 import net.minecraft.client.animation.AnimationDefinition;

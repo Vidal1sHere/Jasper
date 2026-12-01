@@ -3,7 +3,7 @@ package com.vidal1shere.jasper.client.effect.spec;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.vidal1shere.jasper.client.animation.keyframe.Easing;
+import com.vidal1shere.jasper.util.Easing;
 import com.vidal1shere.jasper.client.effect.EffectCodecs;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;

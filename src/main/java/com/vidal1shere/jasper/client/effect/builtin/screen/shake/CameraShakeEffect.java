@@ -3,7 +3,7 @@ package com.vidal1shere.jasper.client.effect.builtin.screen.shake;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.vidal1shere.jasper.client.JasperClientConfig;
-import com.vidal1shere.jasper.client.animation.keyframe.Easing;
+import com.vidal1shere.jasper.util.Easing;
 import com.vidal1shere.jasper.client.effect.EffectCodecs;
 import com.vidal1shere.jasper.client.effect.EffectContext;
 import com.vidal1shere.jasper.client.effect.PlayingEffect;

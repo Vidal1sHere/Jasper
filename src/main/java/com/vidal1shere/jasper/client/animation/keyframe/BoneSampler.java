@@ -1,5 +1,6 @@
 package com.vidal1shere.jasper.client.animation.keyframe;
 
+import com.vidal1shere.jasper.util.Easing;
 import com.vidal1shere.jasper.client.animation.JasperAnimation;
 import com.vidal1shere.jasper.client.animation.pose.AnimationPose;
 import com.vidal1shere.jasper.client.animation.pose.BonePose;

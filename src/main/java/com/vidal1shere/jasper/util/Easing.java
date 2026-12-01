@@ -1,15 +1,12 @@
-package com.vidal1shere.jasper.client.animation.keyframe;
+package com.vidal1shere.jasper.util;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 
-@OnlyIn(Dist.CLIENT)
 public enum Easing {
     LINEAR,
     STEP,
