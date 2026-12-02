@@ -44,10 +44,8 @@ public final class ItemAdapter {
     private static final ItemTransform BLENDED = new ItemTransform();
     private static final ItemTransform LAYER = new ItemTransform();
     private static final List<Predicate<LivingEntity>> SUPPRESSORS = new CopyOnWriteArrayList<>();
-    // From the display context, since the camera is wrong for the player drawn in the inventory screen
-    private static boolean firstPerson;
     // The item has no counterpart bone, so a mirrored frame only flips the poses
-    private static final LayerFrames FRAMES = new LayerFrames(new String[0][], (context, entity, hand, partialTick) -> context.set(MolangQuery.IS_FIRST_PERSON, firstPerson));
+    private static final LayerFrames FRAMES = new LayerFrames(new String[0][]);
 
     public static void suppressWhen(Predicate<LivingEntity> suppressor) {
         SUPPRESSORS.add(suppressor);
@@ -123,8 +121,8 @@ public final class ItemAdapter {
         if (firstPersonView && isSuppressed(entity)) {
             return 0;
         }
-        firstPerson = firstPersonView;
-        return FRAMES.evaluate(entity, AnimationTarget.of(hand), hand, partialTick);
+        // From the display context, since the camera is wrong for the player drawn in the inventory screen
+        return FRAMES.evaluate(entity, AnimationTarget.of(hand), hand, partialTick, (context, holder, layerHand, tick) -> context.set(MolangQuery.IS_FIRST_PERSON, firstPersonView));
     }
 
     private static boolean isActive(@Nullable LayerState track, double now) {

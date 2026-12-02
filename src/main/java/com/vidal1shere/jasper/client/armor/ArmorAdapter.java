@@ -29,11 +29,11 @@ import java.util.function.UnaryOperator;
 public final class ArmorAdapter {
     private static final float PIXEL = 1.0F / 16.0F;
     // Left and right armor parts are real parts, so nothing mirrors
-    private static final LayerFrames FRAMES = new LayerFrames(null, null);
+    private static final LayerFrames FRAMES = new LayerFrames(null);
 
     // The bones are the parts and the attachments; locators hang from the parts, like on 3D items, in the world or on the first person arm
     public static void applyParts(LivingEntity wearer, AnimationTarget target, PartLookup parts, Function<String, ModelPart> bones, boolean firstPersonArm, PoseStack poseStack, float partialTick) {
-        if (FRAMES.evaluate(wearer, target, InteractionHand.MAIN_HAND, partialTick) == 0) {
+        if (FRAMES.evaluate(wearer, target, InteractionHand.MAIN_HAND, partialTick, null) == 0) {
             return;
         }
         FRAMES.apply(bones, Set.of());

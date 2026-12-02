@@ -20,7 +20,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import java.util.Set;
@@ -28,34 +27,20 @@ import java.util.function.UnaryOperator;
 
 @OnlyIn(Dist.CLIENT)
 public final class EntityAdapter {
-    private static final LayerFrames FRAMES = new LayerFrames(null, null);
     private static final float MODEL_UNIT = 1.0F / 16.0F;
 
-    // The frames stay valid from setupAnim to the render of the same model, where the locators are captured
-    @Nullable
-    private static LivingEntity frameEntity;
-    @Nullable
-    private static AnimatedModel<?> frameModel;
-
-    public static <T extends LivingEntity & AnimatedEntity> void apply(T entity, AnimatedModel<T> model, float ageInTicks, float netHeadYaw, float headPitch) {
+    public static <T extends LivingEntity & AnimatedEntity> void apply(T entity, AnimatedModel<T> model, LayerFrames frames, float partialTick, float netHeadYaw, float headPitch) {
         ClientAnimationData data = entity.getData(ClientAttachments.ANIMATIONS);
-        float partialTick = ageInTicks - entity.tickCount;
         double now = entity.level().getGameTime() + partialTick;
         drive(entity, data, now);
-        FRAMES.evaluate(entity, AnimationTarget.MODEL, InteractionHand.MAIN_HAND, partialTick);
-        FRAMES.apply(model.attachments()::bone, Set.of());
-        look(model.head(), netHeadYaw, headPitch);
-        frameEntity = entity;
-        frameModel = model;
+        frames.evaluate(entity, AnimationTarget.MODEL, InteractionHand.MAIN_HAND, partialTick, null);
+        frames.apply(model.attachments()::bone, Set.of());
+        look(frames, model.head(), netHeadYaw, headPitch);
     }
 
-    public static void captureLocators(AnimatedModel<?> model, PoseStack poseStack) {
-        if (model != frameModel || frameEntity == null) {
-            return;
-        }
+    public static void captureLocators(LivingEntity entity, AnimatedModel<?> model, LayerFrames frames, PoseStack poseStack) {
         Matrix4f root = new Matrix4f(poseStack.last().pose());
-        LocatorCapture.capture(frameEntity, AnimationTarget.MODEL, FRAMES.frames(), FRAMES.size(), bone -> model.matrix(root, bone), UnaryOperator.identity(), MODEL_UNIT);
-        frameEntity = null;
+        LocatorCapture.capture(entity, AnimationTarget.MODEL, frames.frames(), frames.size(), bone -> model.parts().matrix(root, bone), UnaryOperator.identity(), MODEL_UNIT);
     }
 
     private static <T extends LivingEntity & AnimatedEntity> void drive(T entity, ClientAnimationData data, double now) {
@@ -67,12 +52,12 @@ public final class EntityAdapter {
         }
     }
 
-    private static void look(ModelPart head, float netHeadYaw, float headPitch) {
+    private static void look(LayerFrames frames, ModelPart head, float netHeadYaw, float headPitch) {
         float pitch = 0.0F;
         float yaw = 0.0F;
         float visible = 1.0F;
-        for (int f = FRAMES.size() - 1; f >= 0 && visible > 0.0F; f--) {
-            TrackFrame frame = FRAMES.frame(f);
+        for (int f = frames.size() - 1; f >= 0 && visible > 0.0F; f--) {
+            TrackFrame frame = frames.frame(f);
             float covered = 0.0F;
             for (int i = 0; i < frame.size(); i++) {
                 JasperAnimation animation = frame.animation(i);

@@ -5,7 +5,6 @@ import com.vidal1shere.jasper.client.animation.LayerFrames;
 import com.vidal1shere.jasper.client.animation.TrackFrame;
 import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
 import com.vidal1shere.jasper.client.molang.BuiltinQueries;
-import com.vidal1shere.jasper.client.molang.MolangContext;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.Layer;
 import net.minecraft.client.model.PlayerModel;
@@ -15,6 +14,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -23,46 +23,32 @@ import org.joml.Vector3f;
 public final class PlayerAdapter {
     private static final float MODEL_UNIT = 1.0F / 16.0F;
     // Animations are written for the right arm and mirrored when the hand is on the left one
-    private static final LayerFrames FRAMES = new LayerFrames(PlayerBones.PAIRS, (context, entity, hand, partialTick) -> fillLook(context, entity, partialTick));
+    private static final LayerFrames FRAMES = new LayerFrames(PlayerBones.PAIRS);
 
-    private static final Matrix3f WORLD = new Matrix3f();
-    private static final Matrix3f MODEL = new Matrix3f();
+    /*
+     * The player LivingEntityRenderer.render is drawing with animations, from prepare to finish. Its model, layers and item
+     * renders get no render of their own, so they read the frames of this render through it.
+     */
+    @Nullable
+    private static Entity animating;
 
-    private static int frameEntity = -1;
-    private static int lookEntity = -1;
-
-    public static void clear() {
-        frameEntity = -1;
-    }
-
-    public static void captureWorld(PoseStack poseStack) {
-        WORLD.set(poseStack.last().normal());
-    }
-
-    public static void prepare(LivingEntity entity, float partialTick, PoseStack poseStack) {
-        MODEL.set(poseStack.last().normal());
-        lookEntity = entity.getId();
-        frameEntity = FRAMES.evaluate(entity, AnimationTarget.MODEL, null, partialTick) > 0 ? entity.getId() : -1;
-    }
-
-    // Outside of a render the look queries keep the head rotation
-    public static void fillLook(MolangContext context, LivingEntity entity, float partialTick) {
-        if (lookEntity == entity.getId()) {
-            BuiltinQueries.fillLook(context, entity, partialTick, WORLD, MODEL);
-        }
+    // The world rotation is the pose at the start of the render, before the renderer turns it to the body
+    public static void prepare(LivingEntity entity, float partialTick, Matrix3f world, PoseStack poseStack) {
+        Matrix3f model = new Matrix3f(poseStack.last().normal());
+        int size = FRAMES.evaluate(entity, AnimationTarget.MODEL, null, partialTick, (context, player, hand, tick) -> BuiltinQueries.fillLook(context, player, tick, world, model));
+        animating = size > 0 ? entity : null;
     }
 
     public static void finish() {
-        frameEntity = -1;
-        lookEntity = -1;
+        animating = null;
     }
 
     public static boolean isAnimating(Entity entity) {
-        return frameEntity == entity.getId();
+        return animating == entity;
     }
 
     public static boolean isAnimating(Entity entity, Layer layer) {
-        return frameEntity == entity.getId() && FRAMES.contains(layer);
+        return animating == entity && FRAMES.contains(layer);
     }
 
     public static void applyRoot(PoseStack poseStack) {

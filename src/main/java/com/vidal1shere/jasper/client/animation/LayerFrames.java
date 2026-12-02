@@ -33,16 +33,14 @@ public final class LayerFrames {
     private final List<Layer> layers = new ArrayList<>();
     @Nullable
     private final String[][] mirrorPairs;
-    @Nullable
-    private final QuerySource queries;
     private int size;
 
-    public LayerFrames(@Nullable String[][] mirrorPairs, @Nullable QuerySource queries) {
+    public LayerFrames(@Nullable String[][] mirrorPairs) {
         this.mirrorPairs = mirrorPairs;
-        this.queries = queries;
     }
 
-    public int evaluate(LivingEntity entity, AnimationTarget target, @Nullable InteractionHand hand, float partialTick) {
+    // The queries add what only the caller knows of this evaluation, like the view or the render matrices
+    public int evaluate(LivingEntity entity, AnimationTarget target, @Nullable InteractionHand hand, float partialTick, @Nullable QuerySource queries) {
         size = 0;
         layers.clear();
         ClientAnimationData data = entity.getExistingDataOrNull(ClientAttachments.ANIMATIONS);

@@ -2,6 +2,7 @@ package com.vidal1shere.jasper.client.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.vidal1shere.jasper.client.animation.LayerFrames;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.attachment.JasperModelAttachment;
 import com.vidal1shere.jasper.client.attachment.ModelAttachmentRenderer;
@@ -18,10 +19,15 @@ import org.joml.Matrix4fc;
 import java.util.ArrayList;
 import java.util.List;
 
-// Subclasses call super.setupAnim first and add their own logic after it
+// Subclasses call super.setupAnim first and add their own logic after it, and call super.prepareMobModel when they override it
 @OnlyIn(Dist.CLIENT)
 public abstract class AnimatedModel<T extends LivingEntity & AnimatedEntity> extends HierarchicalModel<T> {
     private final PartLookup parts;
+    private final LayerFrames frames = new LayerFrames(null);
+    private float partialTick;
+    // Posed by setupAnim, until the render of this model captures its locators
+    @Nullable
+    private T posed;
     private final List<JasperModelAttachment> attached = new ArrayList<>();
     @Nullable
     private ModelAttachmentRenderer attachments;
@@ -72,7 +78,10 @@ public abstract class AnimatedModel<T extends LivingEntity & AnimatedEntity> ext
 
     @Override
     public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        EntityAdapter.captureLocators(this, poseStack);
+        if (posed != null) {
+            EntityAdapter.captureLocators(posed, this, frames, poseStack);
+            posed = null;
+        }
         super.renderToBuffer(poseStack, buffer, packedLight, packedOverlay, color);
     }
 
@@ -80,6 +89,13 @@ public abstract class AnimatedModel<T extends LivingEntity & AnimatedEntity> ext
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         root().getAllParts().forEach(ModelPart::resetPose);
         attachments().resetPoses();
-        EntityAdapter.apply(entity, this, ageInTicks, netHeadYaw, headPitch);
+        EntityAdapter.apply(entity, this, frames, partialTick, netHeadYaw, headPitch);
+        posed = entity;
+    }
+
+    // The renderer passes the partial tick here right before setupAnim, whose ageInTicks a renderer may change
+    @Override
+    public void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+        this.partialTick = partialTick;
     }
 }
