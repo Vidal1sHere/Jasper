@@ -1,7 +1,6 @@
 package com.vidal1shere.jasper.client.data;
 
 import com.vidal1shere.jasper.layer.AnimationTarget;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
@@ -10,25 +9,18 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
+// The last capture of each locator name, whatever animation drew it, for effects played from outside an animation
 @OnlyIn(Dist.CLIENT)
 public final class LocatorData {
     private final Map<AnimationTarget, Map<String, CapturedLocator>> captured = new EnumMap<>(AnimationTarget.class);
 
-    public void put(AnimationTarget target, String locator, Vec3 position, long tick, long frame) {
-        captured.computeIfAbsent(target, key -> new HashMap<>()).put(locator, new CapturedLocator(position, tick, frame));
+    public void put(AnimationTarget target, String locator, CapturedLocator capture) {
+        captured.computeIfAbsent(target, key -> new HashMap<>()).put(locator, capture);
     }
 
     @Nullable
-    public Vec3 get(AnimationTarget target, String locator, long since) {
+    public CapturedLocator get(AnimationTarget target, String locator) {
         Map<String, CapturedLocator> locators = captured.get(target);
-        CapturedLocator found = locators == null ? null : locators.get(locator);
-        return found == null || found.tick() < since ? null : found.position();
-    }
-
-    @Nullable
-    public Vec3 inFrame(AnimationTarget target, String locator, long frame) {
-        Map<String, CapturedLocator> locators = captured.get(target);
-        CapturedLocator found = locators == null ? null : locators.get(locator);
-        return found == null || found.frame() != frame ? null : found.position();
+        return locators == null ? null : locators.get(locator);
     }
 }

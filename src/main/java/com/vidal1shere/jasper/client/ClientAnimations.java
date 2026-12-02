@@ -23,9 +23,10 @@ public final class ClientAnimations {
     public static void play(Entity entity, Layer layer, AnimationTarget target, @Nullable ResourceLocation animation, long startTick, PlayOptions options) {
         LayerState track = entity.getData(ClientAttachments.ANIMATIONS).track(target, layer, loader(entity, target));
         if (animation != null) {
-            track.setHand(options.hand());
+            track.play(animation, startTick, options, entity.level().getGameTime());
+        } else {
+            track.stop(startTick);
         }
-        track.play(animation, startTick, options);
     }
 
     public static void receive(int entityId, Layer layer, AnimationTarget target, @Nullable ResourceLocation animation, long startTick, PlayOptions options) {

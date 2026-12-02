@@ -10,7 +10,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
-// Bound to the animation entry that fired it, or, played from outside an animation, to whoever holds it until it is ended
+// Bound to the fade that fired it, or, played from outside an animation, to whoever holds it until it is ended
 @OnlyIn(Dist.CLIENT)
 public final class EffectHandle {
     private final PlayingEffect instance;
@@ -18,19 +18,19 @@ public final class EffectHandle {
     @Nullable
     private final LayerKey key;
     @Nullable
-    private final AnimationTrack.Entry entry;
+    private final AnimationTrack.Fade fade;
     private final long start;
-    // Elapsed seconds of the entry, or seconds since the start without one
+    // Elapsed seconds of the fade entry, or seconds since the start without one
     private final float until;
     private final boolean persist;
     private boolean released;
     private boolean ended;
 
-    EffectHandle(PlayingEffect instance, EffectContext context, @Nullable LayerKey key, @Nullable AnimationTrack.Entry entry, long start, float until, boolean persist) {
+    EffectHandle(PlayingEffect instance, EffectContext context, @Nullable LayerKey key, @Nullable AnimationTrack.Fade fade, long start, float until, boolean persist) {
         this.instance = instance;
         this.context = context;
         this.key = key;
-        this.entry = entry;
+        this.fade = fade;
         this.start = start;
         this.until = until;
         this.persist = persist;
@@ -82,14 +82,14 @@ public final class EffectHandle {
     }
 
     private boolean playing(@Nullable ClientAnimationData layers) {
-        if (entry == null || key == null) {
+        if (fade == null || key == null) {
             return true;
         }
         LayerState layer = layers == null ? null : layers.existing(key.target(), key.layer());
-        return layer != null && layer.track().entry(layer.track().size() - 1) == entry;
+        return layer != null && layer.track().top() == fade;
     }
 
     private float elapsed(long now) {
-        return entry != null ? entry.elapsed(now) : (now - start) / 20.0F;
+        return fade != null ? fade.entry().elapsed(now) : (now - start) / 20.0F;
     }
 }

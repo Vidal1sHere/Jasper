@@ -1,7 +1,9 @@
 package com.vidal1shere.jasper.client.effect;
 
-import com.vidal1shere.jasper.client.registry.ClientAttachments;
+import com.vidal1shere.jasper.client.animation.AnimationTrack;
+import com.vidal1shere.jasper.client.data.CapturedLocator;
 import com.vidal1shere.jasper.client.data.LocatorData;
+import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.util.ClientView;
 import net.minecraft.world.entity.Entity;
@@ -24,14 +26,17 @@ public final class EffectContext {
     private final boolean persist;
     private final boolean bound;
     private final Supplier<Vec3> fallback;
+    @Nullable
+    private final AnimationTrack.Fade fade;
     private Vec3 position;
 
     public EffectContext(Entity entity, AnimationTarget target, @Nullable String locator, boolean follow, boolean persist, boolean bound) {
-        this(entity, target, locator, follow, persist, bound, entity::position);
+        this(entity, target, locator, follow, persist, bound, entity::position, null);
     }
 
-    // The fallback stands in while the locator is not rendered, or always without one
-    public EffectContext(Entity entity, AnimationTarget target, @Nullable String locator, boolean follow, boolean persist, boolean bound, Supplier<Vec3> fallback) {
+    // The fallback stands in while the locator is not rendered, or always without one; the fade that fired the effect owns its locators
+    public EffectContext(Entity entity, AnimationTarget target, @Nullable String locator, boolean follow, boolean persist, boolean bound, Supplier<Vec3> fallback,
+                         @Nullable AnimationTrack.Fade fade) {
         this.entity = entity;
         this.target = target;
         this.locator = locator;
@@ -39,7 +44,8 @@ public final class EffectContext {
         this.persist = persist;
         this.bound = bound;
         this.fallback = fallback;
-        Vec3 located = located();
+        this.fade = fade;
+        Vec3 located = locator == null ? null : located(locator);
         this.position = located != null ? located : fallback.get();
     }
 
@@ -71,18 +77,31 @@ public final class EffectContext {
     // A following effect falls back to the entity while its locator is not rendered (first person, off screen)
     public Vec3 position() {
         if (follow && !entity.isRemoved()) {
-            Vec3 located = located();
+            Vec3 located = locator == null ? null : located(locator);
             position = located != null ? located : fallback.get();
         }
         return position;
     }
 
+    // Drawn in the last ticks by the animation that fired the effect, or by any animation of the target for an effect played from outside one
     @Nullable
-    private Vec3 located() {
-        if (locator == null) {
-            return null;
+    public Vec3 located(String name) {
+        CapturedLocator captured = captured(name);
+        return captured == null || captured.tick() < entity.level().getGameTime() - FRESH_TICKS ? null : captured.position();
+    }
+
+    @Nullable
+    public Vec3 inFrame(String name, long frame) {
+        CapturedLocator captured = captured(name);
+        return captured == null || captured.frame() != frame ? null : captured.position();
+    }
+
+    @Nullable
+    private CapturedLocator captured(String name) {
+        if (fade != null) {
+            return fade.locator(name);
         }
         LocatorData data = entity.getExistingDataOrNull(ClientAttachments.LOCATORS);
-        return data == null ? null : data.get(target, locator, entity.level().getGameTime() - FRESH_TICKS);
+        return data == null ? null : data.get(target, name);
     }
 }

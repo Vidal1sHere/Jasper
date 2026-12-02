@@ -16,7 +16,6 @@ import com.vidal1shere.jasper.layer.ItemAnimationDriver;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.JasperLayers;
 import com.vidal1shere.jasper.layer.Layer;
-import com.vidal1shere.jasper.layer.PlayOptions;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -101,7 +100,7 @@ public final class ItemAdapter {
                 continue;
             }
             LayerState track = data.existing(AnimationTarget.of(hand), layer);
-            if (track != null && track.driverSeen()) {
+            if (track != null) {
                 track.drive(null, now);
             }
         }
@@ -115,7 +114,7 @@ public final class ItemAdapter {
         for (Layer layer : JasperLayers.sorted()) {
             LayerState track = data.existing(target, layer);
             if (track != null) {
-                track.play(null, (long) now, PlayOptions.DEFAULT);
+                track.stop(now);
             }
         }
     }
@@ -132,8 +131,8 @@ public final class ItemAdapter {
         if (track == null) {
             return false;
         }
-        track.track().update(now);
-        return track.track().isActive();
+        track.advance(now);
+        return track.track().isActive(now);
     }
 
     private static void apply(TrackFrame frame, PoseStack poseStack) {

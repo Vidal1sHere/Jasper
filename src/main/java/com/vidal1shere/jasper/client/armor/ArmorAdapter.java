@@ -13,7 +13,6 @@ import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.ArmorAnimationDriver;
 import com.vidal1shere.jasper.layer.JasperLayers;
 import com.vidal1shere.jasper.layer.Layer;
-import com.vidal1shere.jasper.layer.PlayOptions;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -60,7 +59,7 @@ public final class ArmorAdapter {
                 continue;
             }
             LayerState track = data.existing(target, layer);
-            if (track != null && track.driverSeen()) {
+            if (track != null) {
                 track.drive(null, now);
             }
         }
@@ -73,7 +72,7 @@ public final class ArmorAdapter {
         for (Layer layer : JasperLayers.sorted()) {
             LayerState track = data.existing(target, layer);
             if (track != null) {
-                track.play(null, (long) now, PlayOptions.DEFAULT);
+                track.stop(now);
             }
         }
     }

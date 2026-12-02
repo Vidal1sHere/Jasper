@@ -1,10 +1,7 @@
 package com.vidal1shere.jasper.client.effect.builtin.trail;
 
-import com.vidal1shere.jasper.client.registry.ClientAttachments;
-import com.vidal1shere.jasper.client.data.LocatorData;
 import com.vidal1shere.jasper.client.effect.EffectContext;
 import com.vidal1shere.jasper.client.effect.PlayingEffect;
-import com.vidal1shere.jasper.layer.AnimationTarget;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -20,7 +17,7 @@ final class PlayingTrail implements PlayingEffect {
     final TrailEffect effect;
     final Deque<Ring> rings = new ArrayDeque<>();
     private final Entity entity;
-    private final AnimationTarget target;
+    private final EffectContext context;
     private final boolean hand;
     private final boolean persist;
     private boolean recording = true;
@@ -30,7 +27,7 @@ final class PlayingTrail implements PlayingEffect {
     PlayingTrail(TrailEffect effect, EffectContext context) {
         this.effect = effect;
         this.entity = context.entity();
-        this.target = context.target();
+        this.context = context;
         this.hand = context.inHandPass();
         this.persist = context.persist();
         this.anchor = entity.position();
@@ -59,14 +56,10 @@ final class PlayingTrail implements PlayingEffect {
         if (!recording || now - lastRing < effect.interval()) {
             return;
         }
-        LocatorData data = entity.getExistingDataOrNull(ClientAttachments.LOCATORS);
-        if (data == null) {
-            return;
-        }
         Vec3 origin = origin(partialTick);
         Vec3[] points = new Vec3[effect.locators().size()];
         for (int i = 0; i < points.length; i++) {
-            Vec3 point = data.inFrame(target, effect.locators().get(i), frame);
+            Vec3 point = context.inFrame(effect.locators().get(i), frame);
             if (point == null) {
                 return;
             }

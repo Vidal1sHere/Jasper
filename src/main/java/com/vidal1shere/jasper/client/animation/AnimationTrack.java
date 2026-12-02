@@ -2,25 +2,36 @@ package com.vidal1shere.jasper.client.animation;
 
 import com.vidal1shere.jasper.client.animation.keyframe.BoneSampler;
 import com.vidal1shere.jasper.client.animation.pose.AnimationPose;
+import com.vidal1shere.jasper.client.data.CapturedLocator;
 import com.vidal1shere.jasper.client.loading.JasperAnimationLoader;
 import com.vidal1shere.jasper.client.molang.MolangContext;
 import com.vidal1shere.jasper.client.molang.MolangQuery;
 import com.vidal1shere.jasper.layer.PlayOptions;
 import com.vidal1shere.jasper.layer.PlayView;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionHand;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @OnlyIn(Dist.CLIENT)
 public final class AnimationTrack {
     public static final int MAX_FADES = 8;
+    public static final float BEFORE_START = -1.0F;
 
-    public record Entry(@Nullable ResourceLocation id, long startTick, float speed, boolean loop, @Nullable ResourceLocation firstPerson, PlayView view) {
+    public record Entry(@Nullable ResourceLocation id, double startTick, float speed, boolean loop, @Nullable ResourceLocation firstPerson, PlayView view) {
+        public static Entry none(double tick) {
+            return new Entry(null, tick, 1.0F, false, null, PlayView.ALL);
+        }
+
+        public static Entry of(ResourceLocation id, double startTick, PlayOptions options) {
+            return new Entry(id, startTick, options.speed(), options.loop(), options.firstPerson(), options.view());
+        }
+
         // Never wrapped, so the cycles of a loop can be counted
         public float elapsed(double now) {
             return (float) Math.max(0.0, (now - startTick) / 20.0 * speed);
@@ -38,89 +49,117 @@ public final class AnimationTrack {
         public boolean cycles(JasperAnimation animation) {
             return animation.loop() == JasperAnimation.LoopType.LOOP || loops(animation);
         }
+
+        // The tick a play once animation ends by itself, infinity for the others
+        public double end(JasperAnimation animation) {
+            if (animation.loop() != JasperAnimation.LoopType.PLAY_ONCE || loop) {
+                return Double.POSITIVE_INFINITY;
+            }
+            return startTick + animation.length() * 20.0 / speed;
+        }
     }
 
-    private record Fade(Entry entry, double fadeStart, float fadeTicks) {
+    // Seen from the tick its effects start firing, which is later than its start when it resumes or was joined late
+    public static final class Fade {
+        private final Entry entry;
+        private final double start;
+        private final float ticks;
+        private float fired;
+        // Where the locators of its animation were drawn, so an effect it fires never takes those of another animation
+        private final Map<String, CapturedLocator> locators = new HashMap<>();
+
+        private Fade(Entry entry, double start, float ticks, double seen) {
+            this.entry = entry;
+            this.start = start;
+            this.ticks = ticks;
+            this.fired = seen > entry.startTick() ? entry.elapsed(seen) : BEFORE_START;
+        }
+
+        public Entry entry() {
+            return entry;
+        }
+
+        public double start() {
+            return start;
+        }
+
+        public float fired() {
+            return fired;
+        }
+
+        public void setFired(float fired) {
+            this.fired = fired;
+        }
+
+        public void capture(String locator, CapturedLocator captured) {
+            locators.put(locator, captured);
+        }
+
+        @Nullable
+        public CapturedLocator locator(String locator) {
+            return locators.get(locator);
+        }
+
+        private float blend(double now) {
+            return ticks <= 0.0F ? 1.0F : (float) Math.min(1.0, Math.max(0.0, (now - start) / ticks));
+        }
     }
 
     private final JasperAnimationLoader loader;
     private final List<Fade> fades = new ArrayList<>();
-    private final float[] blends = new float[MAX_FADES];
 
     public AnimationTrack(JasperAnimationLoader loader) {
         this.loader = loader;
-        fades.add(new Fade(new Entry(null, 0L, 1.0F, false, null, PlayView.ALL), 0.0, 0.0F));
+        fades.add(new Fade(Entry.none(0.0), 0.0, 0.0F, 0.0));
     }
 
-    public void set(@Nullable ResourceLocation id, long startTick, float speed, boolean loop) {
-        set(id, startTick, new PlayOptions(speed, InteractionHand.MAIN_HAND, loop));
+    // The fade lasts the blend ticks of the animation coming in, or of the one leaving when nothing comes in
+    public void push(Entry entry, double start, double seen) {
+        JasperAnimation incoming = entry.id() == null ? null : loader.get(entry.id());
+        JasperAnimation leaving = animation(fades.size() - 1);
+        float ticks = incoming != null ? incoming.blendTicks() : leaving != null ? leaving.blendTicks() : 0.0F;
+        if (fades.size() >= MAX_FADES) {
+            fades.removeFirst();
+        }
+        fades.add(new Fade(entry, start, ticks, seen));
     }
 
-    public void set(@Nullable ResourceLocation id, long startTick, PlayOptions options) {
-        JasperAnimation fading = id == null ? animation(fades.size() - 1) : loader.get(id);
-        push(new Entry(id, startTick, options.speed(), options.loop(), options.firstPerson(), options.view()), startTick, fading == null ? 0.0F : fading.blendTicks());
-    }
-
-    public void update(double now) {
-        Fade top = fades.getLast();
-        JasperAnimation animation = animation(fades.size() - 1);
-        if (animation != null && animation.loop() == JasperAnimation.LoopType.PLAY_ONCE && !top.entry().loops(animation)) {
-            double end = top.entry().startTick() + animation.length() * 20.0 / top.entry().speed();
-            if (now >= end) {
-                push(new Entry(null, (long) end, 1.0F, false, null, PlayView.ALL), end, animation.blendTicks());
+    // Drops the fades under the newest one that fully covers them; only once their effects fired
+    public void prune(double now) {
+        for (int i = fades.size() - 1; i > 0; i--) {
+            if (fades.get(i).blend(now) >= 1.0F) {
+                fades.subList(0, i).clear();
+                return;
             }
         }
-        int hidden = 0;
-        for (int i = 1; i < fades.size(); i++) {
-            Fade fade = fades.get(i);
-            float blend = fade.fadeTicks() <= 0.0F ? 1.0F : (float) Math.min(1.0, Math.max(0.0, (now - fade.fadeStart()) / fade.fadeTicks()));
-            blends[i] = blend;
-            if (blend >= 1.0F) {
-                hidden = i;
-            }
-        }
-        if (hidden > 0) {
-            fades.subList(0, hidden).clear();
-            System.arraycopy(blends, hidden, blends, 0, fades.size());
-        }
-        blends[0] = 1.0F;
     }
 
-    // A driver taking over at the end of a play once crossfades from its last frame, not from the fade to nothing update pushed there
-    public void dropEndFade() {
-        if (fades.size() > 1 && fades.getLast().entry().id() == null) {
-            fades.removeLast();
-        }
+    public Fade top() {
+        return fades.getLast();
     }
 
-    public boolean isActive() {
-        for (int i = 0; i < fades.size(); i++) {
-            if (animation(i) != null) {
-                return true;
-            }
-        }
-        return false;
+    public Fade fade(int i) {
+        return fades.get(i);
     }
 
     public int size() {
         return fades.size();
     }
 
-    public float blend(int i) {
-        return blends[i];
+    public float blend(int i, double now) {
+        return i == 0 ? 1.0F : fades.get(i).blend(now);
     }
 
-    public Entry entry(int i) {
-        return fades.get(i).entry();
-    }
-
-    public int indexOf(Entry entry) {
-        for (int i = 0; i < fades.size(); i++) {
-            if (fades.get(i).entry() == entry) {
-                return i;
+    public boolean isActive(double now) {
+        float covered = 1.0F;
+        for (int i = fades.size() - 1; i >= 0 && covered > 0.0F; i--) {
+            float blend = blend(i, now);
+            if (animation(i) != null && blend > 0.0F) {
+                return true;
             }
+            covered *= 1.0F - blend;
         }
-        return -1;
+        return false;
     }
 
     @Nullable
@@ -153,12 +192,5 @@ public final class AnimationTrack {
             BoneSampler.evaluate(animation, fades.get(i).entry().seconds(now, animation), context, pose);
         }
         return animation;
-    }
-
-    private void push(Entry entry, double fadeStart, float fadeTicks) {
-        if (fades.size() >= MAX_FADES) {
-            fades.removeFirst();
-        }
-        fades.add(new Fade(entry, fadeStart, fadeTicks));
     }
 }

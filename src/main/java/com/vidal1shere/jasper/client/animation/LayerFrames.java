@@ -56,8 +56,8 @@ public final class LayerFrames {
             if (track == null) {
                 continue;
             }
-            track.track().update(now);
-            if (!track.track().isActive()) {
+            track.advance(now);
+            if (!track.track().isActive(now)) {
                 continue;
             }
             InteractionHand layerHand = hand == null ? track.hand() : hand;

@@ -21,6 +21,7 @@ public final class TrackFrame {
 
     private final List<AnimationPose> poses = new ArrayList<>();
     private final List<JasperAnimation> animations = new ArrayList<>();
+    private final List<AnimationTrack.Fade> fades = new ArrayList<>();
     private final float[] blends = new float[AnimationTrack.MAX_FADES];
     private final BonePose current = new BonePose();
     private final BonePose blended = new BonePose();
@@ -33,12 +34,14 @@ public final class TrackFrame {
         this.mirrorPairs = mirrorPairs;
         size = track.size();
         animations.clear();
+        fades.clear();
         for (int i = 0; i < size; i++) {
+            fades.add(track.fade(i));
             if (poses.size() <= i) {
                 poses.add(new AnimationPose());
             }
             animations.add(track.evaluate(i, now, context, poses.get(i)));
-            blends[i] = track.blend(i);
+            blends[i] = track.blend(i, now);
             if (mirrorPairs != null) {
                 poses.get(i).mirror(mirrorPairs);
             }
@@ -52,6 +55,10 @@ public final class TrackFrame {
     @Nullable
     public JasperAnimation animation(int index) {
         return animations.get(index);
+    }
+
+    public AnimationTrack.Fade fade(int index) {
+        return fades.get(index);
     }
 
     public float weight(int index) {

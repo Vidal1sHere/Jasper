@@ -12,61 +12,69 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
+// The one place that decides what a track shows: a play over the driver pick, until it ends or stops
 @OnlyIn(Dist.CLIENT)
 public final class LayerState {
+    // A play this client learns about later than this was joined (a relog, a new tracking), so it is seen from when it arrived
+    private static final double JOIN_TICKS = 10.0;
+
     private final JasperAnimationLoader loader;
     private final AnimationTrack track;
     private InteractionHand hand = InteractionHand.MAIN_HAND;
     @Nullable
-    private ResourceLocation driven;
+    private AnimationTrack.Entry played;
     @Nullable
-    private ResourceLocation played;
-    private long playedStart;
-    private PlayOptions playedOptions = PlayOptions.DEFAULT;
-    private boolean driverSeen;
-    // After a play ends or stops, the next pick goes in even unchanged
-    private boolean handOver;
-    @Nullable
-    private AnimationTrack.Entry firedEntry;
-    private float firedTime;
+    private AnimationTrack.Entry driven;
 
     public LayerState(JasperAnimationLoader loader) {
         this.loader = loader;
         this.track = new AnimationTrack(loader);
     }
 
-    // The client tick may update the track between the end of a play once and this call, also after a stop that came on that tick, so the fade to nothing it pushed is dropped
-    public void drive(@Nullable ResourceLocation pick, double now) {
+    public void play(ResourceLocation animation, double startTick, PlayOptions options, double now) {
+        advance(now);
+        hand = options.hand();
+        played = AnimationTrack.Entry.of(animation, startTick, options);
+        track.push(played, startTick, now - startTick > JOIN_TICKS ? now : startTick);
+    }
+
+    public void stop(double tick) {
+        advance(tick);
         if (played != null) {
-            if (playAlive(now)) {
-                return;
-            }
-            endPlay();
-        }
-        if (handOver) {
-            track.dropEndFade();
-        }
-        if (handOver || !Objects.equals(pick, driven)) {
-            track.set(pick, (long) now, 1.0F, false);
-            setDriven(pick);
-            handOver = false;
+            played = null;
+            track.push(fallback(tick), tick, tick);
         }
     }
 
-    public boolean driverSeen() {
-        return driverSeen;
+    // The driver keeps running under a play, so its pick shows again where it is when the play ends
+    public void drive(@Nullable ResourceLocation pick, double now) {
+        advance(now);
+        if (Objects.equals(pick, driven == null ? null : driven.id())) {
+            return;
+        }
+        driven = pick == null ? null : AnimationTrack.Entry.of(pick, now, PlayOptions.DEFAULT);
+        if (played == null) {
+            track.push(fallback(now), now, now);
+        }
+    }
+
+    // Pushes the ends of play once animations at the tick they happen, so it does not matter who calls it or when
+    public void advance(double now) {
+        AnimationTrack.Entry shown = track.top().entry();
+        double end = end(shown);
+        while (end <= now) {
+            if (shown == played) {
+                played = null;
+            }
+            shown = fallback(end);
+            track.push(shown, end, end);
+            end = end(shown);
+        }
     }
 
     public boolean isPlaying(double now) {
-        return played != null && playAlive(now);
-    }
-
-    private boolean playAlive(double now) {
-        JasperAnimation animation = loader.get(played);
-        if (animation == null) {
-            return false;
-        }
-        return playedOptions.loop() || animation.loop() != JasperAnimation.LoopType.PLAY_ONCE || now < playedStart + animation.length() * 20.0 / playedOptions.speed();
+        advance(now);
+        return played != null;
     }
 
     public AnimationTrack track() {
@@ -77,46 +85,16 @@ public final class LayerState {
         return hand;
     }
 
-    public void setHand(InteractionHand hand) {
-        this.hand = hand;
+    private AnimationTrack.Entry fallback(double tick) {
+        return driven != null && end(driven) > tick ? driven : AnimationTrack.Entry.none(tick);
     }
 
-    private void setDriven(@Nullable ResourceLocation driven) {
-        this.driven = driven;
-        driverSeen = true;
-    }
-
-    public void play(@Nullable ResourceLocation animation, long startTick, PlayOptions options) {
-        // A stop of a play once that already ended here would start the driver pick over
-        if (animation == null && driverSeen) {
-            if (played != null) {
-                endPlay();
-            }
-            return;
+    // An animation that is not loaded ends at once, so the driver shows
+    private double end(AnimationTrack.Entry entry) {
+        if (entry.id() == null) {
+            return Double.POSITIVE_INFINITY;
         }
-        played = animation;
-        playedStart = startTick;
-        playedOptions = options;
-        track.set(animation, startTick, options);
-    }
-
-    @Nullable
-    public AnimationTrack.Entry firedEntry() {
-        return firedEntry;
-    }
-
-    public float firedTime() {
-        return firedTime;
-    }
-
-    public void fired(AnimationTrack.Entry entry, float time) {
-        firedEntry = entry;
-        firedTime = time;
-    }
-
-    public void endPlay() {
-        played = null;
-        driven = null;
-        handOver = true;
+        JasperAnimation animation = loader.get(entry.id());
+        return animation == null ? entry.startTick() : entry.end(animation);
     }
 }

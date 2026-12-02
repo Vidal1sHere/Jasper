@@ -5,6 +5,7 @@ import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.JasperAnimation;
 import com.vidal1shere.jasper.client.animation.TrackFrame;
 import com.vidal1shere.jasper.client.animation.pose.BonePose;
+import com.vidal1shere.jasper.client.data.CapturedLocator;
 import com.vidal1shere.jasper.client.data.LocatorData;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.util.ClientView;
@@ -22,10 +23,8 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
@@ -33,7 +32,6 @@ import java.util.function.UnaryOperator;
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Jasper.MOD_ID, value = Dist.CLIENT)
 public final class LocatorCapture {
-    private static final Set<String> CAPTURED = new HashSet<>();
     private static final BonePose POSE = new BonePose();
     private static final Vector3f POINT = new Vector3f();
 
@@ -63,9 +61,10 @@ public final class LocatorCapture {
         if (target == AnimationTarget.MODEL && !inLevel) {
             return;
         }
-        CAPTURED.clear();
         LocatorData data = null;
         Vec3 camera = ClientView.camera();
+        long tick = entity.level().getGameTime();
+        // Oldest first, so the newest animation holds a name for the effects that look it up without one
         for (int f = 0; f < count; f++) {
             TrackFrame frame = frames.get(f);
             for (int i = 0; i < frame.size(); i++) {
@@ -74,19 +73,17 @@ public final class LocatorCapture {
                     continue;
                 }
                 for (String name : animation.locators().keySet()) {
-                    if (CAPTURED.contains(name)) {
-                        continue;
-                    }
                     Matrix4f matrix = matrix(name, animation.locators(), frame.mirrored(), frames, count, parents, counterpart, unit);
                     if (matrix == null) {
                         continue;
                     }
-                    CAPTURED.add(name);
                     matrix.transformPosition(POINT.zero());
+                    CapturedLocator captured = new CapturedLocator(camera.add(POINT.x, POINT.y, POINT.z), tick, renderFrame);
+                    frame.fade(i).capture(name, captured);
                     if (data == null) {
                         data = entity.getData(ClientAttachments.LOCATORS);
                     }
-                    data.put(target, name, camera.add(POINT.x, POINT.y, POINT.z), entity.level().getGameTime(), renderFrame);
+                    data.put(target, name, captured);
                 }
             }
         }
