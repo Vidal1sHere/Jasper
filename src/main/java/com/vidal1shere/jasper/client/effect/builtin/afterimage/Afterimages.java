@@ -100,9 +100,8 @@ public final class Afterimages {
         if (COPIES.isEmpty() || !LocatorCapture.inLevel()) {
             return false;
         }
-        double now = wearer.level().getGameTime() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         for (Copy copy : COPIES) {
-            if (copy.born == now && matches(copy.owner, wearer, AnimationTarget.MODEL, false)) {
+            if (joins(copy, wearer)) {
                 return true;
             }
         }
@@ -111,10 +110,9 @@ public final class Afterimages {
 
     // Bones pick the armor bones riding those player bones
     public static void captureArmor(LivingEntity wearer, AnimatedArmorModel model, PoseStack poseStack, int packedLight, ResourceLocation texture, List<AttachmentDraw> attachments) {
-        double now = wearer.level().getGameTime() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         for (int c = 0; c < COPIES.size(); c++) {
             Copy copy = COPIES.get(c);
-            if (copy.born != now || !matches(copy.owner, wearer, AnimationTarget.MODEL, false)) {
+            if (!joins(copy, wearer)) {
                 continue;
             }
             AfterimageEffect effect = copy.owner.effect;
@@ -131,7 +129,7 @@ public final class Afterimages {
             List<Mesh> meshes = new ArrayList<>(copy.meshes);
             meshes.add(new Mesh(RECORDER.finish(), effect.texture() ? texture : null));
             addAttachments(effect, attachments, meshes);
-            COPIES.set(c, new Copy(copy.owner, List.copyOf(meshes), center(meshes), copy.origin, copy.light, copy.born));
+            COPIES.set(c, new Copy(copy.owner, List.copyOf(meshes), center(meshes), copy.origin, copy.light, copy.born, copy.frame));
         }
     }
 
@@ -159,7 +157,7 @@ public final class Afterimages {
             meshes.add(new Mesh(RECORDER.finish(), effect.texture() ? texture : null));
             addAttachments(effect, attachments, meshes);
             int light = effect.light() == Light.FULL ? LightTexture.FULL_BRIGHT : packedLight;
-            COPIES.add(new Copy(afterimage, List.copyOf(meshes), center(meshes), camera, light, now));
+            COPIES.add(new Copy(afterimage, List.copyOf(meshes), center(meshes), camera, light, now, LocatorCapture.renderFrame()));
             afterimage.copied(now);
         }
     }
@@ -174,6 +172,11 @@ public final class Afterimages {
             attachment.draw().accept(RECORDING);
             meshes.add(new Mesh(RECORDER.finish(), effect.texture() ? attachment.texture() : null));
         }
+    }
+
+    // A copy the model of the wearer took in this level render
+    private static boolean joins(Copy copy, LivingEntity wearer) {
+        return copy.frame == LocatorCapture.renderFrame() && matches(copy.owner, wearer, AnimationTarget.MODEL, false);
     }
 
     private static boolean matches(PlayingAfterimage afterimage, LivingEntity entity, AnimationTarget target, boolean hand) {
@@ -337,7 +340,7 @@ public final class Afterimages {
     }
 
     // Vertices are relative to the camera position they were captured at, origin
-    private record Copy(PlayingAfterimage owner, List<Mesh> meshes, float[] center, Vec3 origin, int light, double born) {
+    private record Copy(PlayingAfterimage owner, List<Mesh> meshes, float[] center, Vec3 origin, int light, double born, long frame) {
     }
 
     // A texture of null draws the flat silhouette
