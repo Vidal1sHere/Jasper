@@ -63,7 +63,6 @@ public final class JasperArmorRenderer {
             return false;
         }
         ItemStack stack = wearer.getItemBySlot(slot);
-        ArmorAdapter.drive(wearer, target, stack, partialTick);
         ArmorDefinition definition = definition(wearer, stack, slot);
         if (definition == null) {
             return false;
@@ -79,8 +78,6 @@ public final class JasperArmorRenderer {
     public static void renderArm(LivingEntity wearer, HumanoidArm arm, ModelPart armPart, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
         ItemStack stack = wearer.getItemBySlot(EquipmentSlot.CHEST);
-        // The armor layer does not draw the local player in first person, so the arm drives the chest tracks
-        ArmorAdapter.drive(wearer, AnimationTarget.CHEST, stack, partialTick);
         ArmorDefinition definition = definition(wearer, stack, EquipmentSlot.CHEST);
         String bone = arm == HumanoidArm.RIGHT ? ArmorBones.RIGHT_ARM : ArmorBones.LEFT_ARM;
         if (definition == null || !definition.firstPerson() || !definition.bones(EquipmentSlot.CHEST).contains(bone)) {

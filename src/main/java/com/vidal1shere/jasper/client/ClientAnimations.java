@@ -9,7 +9,10 @@ import com.vidal1shere.jasper.layer.PlayOptions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
@@ -23,7 +26,8 @@ public final class ClientAnimations {
     public static void play(Entity entity, Layer layer, AnimationTarget target, @Nullable ResourceLocation animation, long startTick, PlayOptions options) {
         LayerState track = entity.getData(ClientAttachments.ANIMATIONS).track(target, layer, loader(entity, target));
         if (animation != null) {
-            track.play(animation, startTick, options, entity.level().getGameTime());
+            Item item = entity instanceof LivingEntity living ? target.item(living, options.hand()) : Items.AIR;
+            track.play(animation, startTick, options, item, entity.level().getGameTime());
         } else {
             track.stop(startTick);
         }
@@ -40,7 +44,7 @@ public final class ClientAnimations {
         play(entity, layer, target, null, entity.level().getGameTime(), PlayOptions.DEFAULT);
     }
 
-    private static JasperAnimationLoader loader(Entity entity, AnimationTarget target) {
+    public static JasperAnimationLoader loader(Entity entity, AnimationTarget target) {
         if (target.isHand()) {
             return JasperAnimationLoader.ITEM;
         }

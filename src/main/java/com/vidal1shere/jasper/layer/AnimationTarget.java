@@ -2,6 +2,8 @@ package com.vidal1shere.jasper.layer;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
 // New targets go last, the payload sends the ordinal
@@ -33,6 +35,12 @@ public enum AnimationTarget {
     // The model and the armor play on the main hand side
     public InteractionHand hand() {
         return this == OFF_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    }
+
+    // The item a play of this target follows; the model follows the hand it plays on
+    public Item item(LivingEntity entity, InteractionHand hand) {
+        EquipmentSlot slot = slot();
+        return (slot != null ? entity.getItemBySlot(slot) : entity.getItemInHand(this == MODEL ? hand : hand())).getItem();
     }
 
     public boolean isHand() {

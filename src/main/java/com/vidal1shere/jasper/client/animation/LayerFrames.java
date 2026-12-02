@@ -1,5 +1,8 @@
 package com.vidal1shere.jasper.client.animation;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
+import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.animation.pose.RestPose;
 import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.locator.Locator;
@@ -17,12 +20,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 // Each adapter keeps its own, since their frames live until different render stages
 @OnlyIn(Dist.CLIENT)
@@ -34,6 +39,7 @@ public final class LayerFrames {
     private final List<Layer> layers = new ArrayList<>();
     @Nullable
     private final String[][] mirrorPairs;
+    private static final float PIXEL = 1.0F / 16.0F;
     private int size;
 
     public LayerFrames(@Nullable String[][] mirrorPairs) {
@@ -104,6 +110,16 @@ public final class LayerFrames {
             }
         }
         return false;
+    }
+
+    // Poses the parts of a drawn item or armor model and captures their locators, in the world or in first person
+    public void pose(LivingEntity entity, AnimationTarget target, PartLookup parts, Function<String, ModelPart> bones, RestPose rest, Set<String> ignored, boolean firstPerson,
+                     PoseStack poseStack) {
+        apply(bones, rest, ignored);
+        if (hasLocators() && (firstPerson || LocatorCapture.inLevel())) {
+            Matrix4f root = new Matrix4f(poseStack.last().pose());
+            LocatorCapture.capture(entity, target, frames(), size(), bone -> ignored.contains(bone) ? null : parts.matrix(root, bone), UnaryOperator.identity(), PIXEL);
+        }
     }
 
     public void apply(Function<String, ModelPart> parts, RestPose rest, Set<String> ignored) {

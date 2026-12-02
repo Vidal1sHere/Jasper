@@ -10,18 +10,12 @@ import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.data.ClientAnimationData;
 import com.vidal1shere.jasper.client.data.LayerState;
-import com.vidal1shere.jasper.client.loading.JasperAnimationLoader;
 import com.vidal1shere.jasper.client.molang.MolangQuery;
-import com.vidal1shere.jasper.item.AnimatedItem;
-import com.vidal1shere.jasper.layer.ItemAnimationDriver;
 import com.vidal1shere.jasper.layer.AnimationTarget;
-import com.vidal1shere.jasper.layer.JasperLayers;
 import com.vidal1shere.jasper.layer.Layer;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
@@ -77,45 +71,7 @@ public final class ItemAdapter {
         if (evaluate(entity, hand, firstPersonView, partialTick) == 0) {
             return;
         }
-        FRAMES.apply(bones, RestPose.INITIAL, NOT_PARTS);
-        if (FRAMES.hasLocators() && (firstPersonView || LocatorCapture.inLevel())) {
-            Matrix4f root = new Matrix4f(poseStack.last().pose());
-            LocatorCapture.capture(entity, AnimationTarget.of(hand), FRAMES.frames(), FRAMES.size(), bone -> bone.equals(BONE) ? null : parts.matrix(root, bone), UnaryOperator.identity(), PIXEL);
-        }
-    }
-
-    public static void drive(LivingEntity entity, InteractionHand hand, ItemStack stack, ItemDisplayContext displayContext, float partialTick) {
-        AnimatedItem item = stack.getItem() instanceof AnimatedItem animated ? animated : null;
-        ClientAnimationData data = item == null ? entity.getExistingDataOrNull(ClientAttachments.ANIMATIONS) : entity.getData(ClientAttachments.ANIMATIONS);
-        if (data == null) {
-            return;
-        }
-        double now = entity.level().getGameTime() + partialTick;
-        stopOnSwap(entity, hand, data, now);
-        for (Layer layer : JasperLayers.sorted()) {
-            ItemAnimationDriver driver = item == null ? null : item.driver(layer);
-            if (driver != null) {
-                data.track(AnimationTarget.of(hand), layer, JasperAnimationLoader.ITEM).drive(driver.pick(stack, entity, hand, displayContext), now);
-                continue;
-            }
-            LayerState track = data.existing(AnimationTarget.of(hand), layer);
-            if (track != null) {
-                track.drive(null, now);
-            }
-        }
-    }
-
-    private static void stopOnSwap(LivingEntity entity, InteractionHand hand, ClientAnimationData data, double now) {
-        AnimationTarget target = AnimationTarget.of(hand);
-        if (!data.swapped(target, entity.getItemInHand(hand).getItem())) {
-            return;
-        }
-        for (Layer layer : JasperLayers.sorted()) {
-            LayerState track = data.existing(target, layer);
-            if (track != null) {
-                track.stop(now);
-            }
-        }
+        FRAMES.pose(entity, AnimationTarget.of(hand), parts, bones, RestPose.INITIAL, NOT_PARTS, firstPersonView, poseStack);
     }
 
     private static int evaluate(LivingEntity entity, InteractionHand hand, boolean firstPersonView, float partialTick) {

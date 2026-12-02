@@ -6,6 +6,8 @@ import com.vidal1shere.jasper.client.loading.JasperAnimationLoader;
 import com.vidal1shere.jasper.layer.PlayOptions;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
@@ -21,6 +23,8 @@ public final class LayerState {
     private final JasperAnimationLoader loader;
     private final AnimationTrack track;
     private InteractionHand hand = InteractionHand.MAIN_HAND;
+    // What the target held when the play started, like PlayingAnimation.item on the server
+    private Item item = Items.AIR;
     @Nullable
     private AnimationTrack.Entry played;
     @Nullable
@@ -31,9 +35,10 @@ public final class LayerState {
         this.track = new AnimationTrack(loader);
     }
 
-    public void play(ResourceLocation animation, double startTick, PlayOptions options, double now) {
+    public void play(ResourceLocation animation, double startTick, PlayOptions options, Item item, double now) {
         advance(now);
         hand = options.hand();
+        this.item = item;
         played = AnimationTrack.Entry.of(animation, startTick, options);
         track.push(played, startTick, now - startTick > JOIN_TICKS ? now : startTick);
     }
@@ -69,6 +74,13 @@ public final class LayerState {
             shown = fallback(end);
             track.push(shown, end, end);
             end = end(shown);
+        }
+    }
+
+    // The same check as ServerAnimations, for the plays this client started itself
+    public void endOnItemChange(Item held, double now) {
+        if (held != item && isPlaying(now)) {
+            stop(now);
         }
     }
 
