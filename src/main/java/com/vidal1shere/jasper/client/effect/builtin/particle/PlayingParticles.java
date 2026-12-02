@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @OnlyIn(Dist.CLIENT)
-final class PlayingParticles implements PlayingEffect {
+public final class PlayingParticles implements PlayingEffect {
     private final ParticleEffect effect;
     private final ParticleEffect.Burst burst;
     private final int interval;

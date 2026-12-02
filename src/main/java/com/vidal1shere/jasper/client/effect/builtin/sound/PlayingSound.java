@@ -14,7 +14,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 
 // Minecraft does not expose the length of a sound, so a counted loop plays it again once it stopped, which can leave a tick between two runs
 @OnlyIn(Dist.CLIENT)
-final class PlayingSound implements PlayingEffect {
+public final class PlayingSound implements PlayingEffect {
     private final SoundEffect effect;
     private final SoundSource source;
     private final float volume;

@@ -16,7 +16,7 @@ import java.util.Deque;
 import java.util.List;
 
 @OnlyIn(Dist.CLIENT)
-final class PlayingTrail implements PlayingEffect {
+public final class PlayingTrail implements PlayingEffect {
     private static final int MAX_RINGS = 1024;
 
     final TrailEffect effect;

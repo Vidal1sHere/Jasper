@@ -14,7 +14,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import java.util.Optional;
 
 @OnlyIn(Dist.CLIENT)
-final class PlayingAfterimage implements PlayingEffect {
+public final class PlayingAfterimage implements PlayingEffect {
     final AfterimageEffect effect;
     final LivingEntity entity;
     final AnimationTarget target;
