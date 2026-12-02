@@ -13,6 +13,7 @@ import com.vidal1shere.jasper.client.attachment.builtin.ItemStackAttachment;
 import com.vidal1shere.jasper.client.attachment.builtin.ModelLayerAttachment;
 import com.vidal1shere.jasper.client.attachment.builtin.PlayerArmAttachment;
 import com.vidal1shere.jasper.util.JsonFields;
+import com.vidal1shere.jasper.util.ParentChains;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
@@ -20,7 +21,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,22 +76,15 @@ public final class JasperModelAttachments {
             JsonFields.check(object, fields, field);
             attachments.put(entry.getKey(), codec.codec().parse(JsonOps.INSTANCE, object).getOrThrow(message -> new JsonParseException(field + ": " + message)));
         }
-        for (JasperModelAttachment attachment : attachments.values()) {
-            checkChain(attachment, attachments);
+        // An attachment whose bone is its own name sits on the model part of that name, so it never parents itself
+        String loop = ParentChains.loop(attachments.keySet(), name -> {
+            JasperModelAttachment attachment = attachments.get(name);
+            String bone = attachment == null ? null : attachment.placement().bone();
+            return name.equals(bone) ? null : bone;
+        });
+        if (loop != null) {
+            throw new JsonParseException("attachments." + loop + ": its bone chain loops");
         }
         return List.copyOf(attachments.values());
-    }
-
-    // An attachment whose bone is its own name sits on the model part of that name, so it never parents itself
-    private static void checkChain(JasperModelAttachment attachment, Map<String, JasperModelAttachment> attachments) {
-        Set<String> seen = new HashSet<>();
-        JasperModelAttachment current = attachment;
-        while (current != null) {
-            if (!seen.add(current.name())) {
-                throw new JsonParseException("attachments." + attachment.name() + ": its bone chain loops through " + current.name());
-            }
-            String bone = current.placement().bone();
-            current = bone.equals(current.name()) ? null : attachments.get(bone);
-        }
     }
 }

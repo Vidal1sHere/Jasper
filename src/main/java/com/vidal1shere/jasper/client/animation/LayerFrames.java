@@ -5,7 +5,6 @@ import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.animation.pose.RestPose;
 import com.vidal1shere.jasper.client.registry.ClientAttachments;
-import com.vidal1shere.jasper.client.animation.locator.Locator;
 import com.vidal1shere.jasper.client.data.ClientAnimationData;
 import com.vidal1shere.jasper.client.data.LayerState;
 import com.vidal1shere.jasper.client.molang.BuiltinQueries;
@@ -104,7 +103,7 @@ public final class LayerFrames {
             TrackFrame frame = frames.get(f);
             for (int i = 0; i < frame.size(); i++) {
                 JasperAnimation animation = frame.animation(i);
-                if (animation != null && !animation.locators().isEmpty()) {
+                if (animation != null && animation.hasLocators()) {
                     return true;
                 }
             }
@@ -132,8 +131,7 @@ public final class LayerFrames {
                     continue;
                 }
                 for (String bone : animation.keyframes().bones().keySet()) {
-                    Locator locator = animation.locators().get(bone);
-                    if ((locator == null || !locator.animated()) && !ignored.contains(bone)) {
+                    if (!animation.locators().containsKey(bone) && !ignored.contains(bone)) {
                         BONES.add(bone);
                     }
                 }

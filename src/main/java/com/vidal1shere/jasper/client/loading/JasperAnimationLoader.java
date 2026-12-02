@@ -16,6 +16,7 @@ import com.vidal1shere.jasper.client.effect.timeline.EffectTimeline;
 import com.vidal1shere.jasper.client.player.PlayerBones;
 import com.vidal1shere.jasper.util.JsonFields;
 import com.vidal1shere.jasper.util.EnumNames;
+import com.vidal1shere.jasper.util.ParentChains;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -112,9 +113,10 @@ public final class JasperAnimationLoader extends SimplePreparableReloadListener<
         }
         JasperAnimation.Look look = json.has("look") ? look(GsonHelper.getAsJsonObject(json, "look")) : JasperAnimation.Look.NONE;
         Vector3f pivot = json.has("pivot") ? KeyframeJson.constantVector(json.get("pivot"), "pivot").mul(PIXEL) : JasperAnimation.NO_PIVOT;
-        EffectTimeline effects = json.has("effects") ? EffectJson.parse(json.get("effects"), length, locators, bones) : EffectTimeline.EMPTY;
         checkParents(locators);
-        return new JasperAnimation(length, loop(json), blendTicks, keyframes, mode, Map.copyOf(boneModes), look, pivot, Map.copyOf(locators), effects);
+        EffectTimeline effects = json.has("effects") ? EffectJson.parse(json.get("effects"), length, locators.keySet(), bones) : EffectTimeline.EMPTY;
+        return new JasperAnimation(length, loop(json), blendTicks, keyframes, mode, Map.copyOf(boneModes), look, pivot, Map.copyOf(locators), JasperAnimation.boneLocators(effects, locators),
+                effects);
     }
 
     private static JasperAnimation.LoopType loop(JsonObject json) {
@@ -142,7 +144,7 @@ public final class JasperAnimationLoader extends SimplePreparableReloadListener<
             JsonObject locator = GsonHelper.convertToJsonObject(entry.getValue(), field);
             JsonFields.check(locator, LOCATOR_FIELDS, field);
             Vector3f position = locator.has("position") ? KeyframeJson.constantVector(locator.get("position"), field + ".position").mul(BoneKeyframe.POSITION_UNITS) : new Vector3f();
-            locators.put(name, new Locator(GsonHelper.getAsString(locator, "parent"), PartPose.offset(position.x, position.y, position.z), true));
+            locators.put(name, new Locator(GsonHelper.getAsString(locator, "parent"), PartPose.offset(position.x, position.y, position.z)));
         }
         return locators;
     }
@@ -151,18 +153,13 @@ public final class JasperAnimationLoader extends SimplePreparableReloadListener<
         for (Map.Entry<String, Locator> entry : locators.entrySet()) {
             String name = entry.getKey();
             String parent = entry.getValue().parent();
-            if (parent.equals(name)) {
-                continue;
-            }
             if (!locators.containsKey(parent) && bones != null && !bones.contains(parent)) {
                 throw new JsonParseException("locators." + name + ".parent: unknown bone or locator '" + parent + "', expected one of " + Sets.union(bones, locators.keySet()));
             }
-            for (int depth = 0; locators.containsKey(parent) && !locators.get(parent).parent().equals(parent); depth++) {
-                if (depth >= locators.size()) {
-                    throw new JsonParseException("locators." + name + ".parent: the locator parents make a cycle");
-                }
-                parent = locators.get(parent).parent();
-            }
+        }
+        String cycle = ParentChains.loop(locators.keySet(), name -> Locator.parent(locators, name));
+        if (cycle != null) {
+            throw new JsonParseException("locators." + cycle + ".parent: the locator parents make a cycle");
         }
     }
 

@@ -6,7 +6,6 @@ import com.google.gson.JsonParseException;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.vidal1shere.jasper.Jasper;
-import com.vidal1shere.jasper.client.animation.locator.Locator;
 import com.vidal1shere.jasper.client.effect.AnimationEffect;
 import com.vidal1shere.jasper.client.effect.JasperEffects;
 import com.vidal1shere.jasper.client.effect.timeline.EffectEntry;
@@ -29,8 +28,8 @@ import java.util.Set;
 public final class EffectJson {
     private static final Set<String> COMMON_FIELDS = Set.of("type", "locator", "follow", "until", "persist");
 
-    // A locator that is not declared but names a bone (any name when the bones are open) is added to locators as that bone
-    public static EffectTimeline parse(JsonElement json, float length, Map<String, Locator> locators, @Nullable Set<String> bones) {
+    // A locator must be declared or name a bone (any name when the bones are open)
+    public static EffectTimeline parse(JsonElement json, float length, Set<String> locators, @Nullable Set<String> bones) {
         JsonObject times = GsonHelper.convertToJsonObject(json, "effects");
         List<EffectEntry> entries = new ArrayList<>();
         for (Map.Entry<String, JsonElement> time : times.entrySet()) {
@@ -63,7 +62,7 @@ public final class EffectJson {
         return entry(json, "effect", 0.0F, Float.MAX_VALUE, null, null);
     }
 
-    private static EffectEntry entry(JsonObject json, String field, float time, float length, @Nullable Map<String, Locator> locators, @Nullable Set<String> bones) {
+    private static EffectEntry entry(JsonObject json, String field, float time, float length, @Nullable Set<String> locators, @Nullable Set<String> bones) {
         String typeName = GsonHelper.getAsString(json, "type");
         ResourceLocation type = typeName.indexOf(':') < 0 ? ResourceLocation.tryBuild(Jasper.MOD_ID, typeName) : ResourceLocation.tryParse(typeName);
         MapCodec<? extends AnimationEffect> codec = type == null ? null : JasperEffects.get(type);
@@ -92,14 +91,10 @@ public final class EffectJson {
         return new EffectEntry(time, effect, locator, GsonHelper.getAsBoolean(json, "follow", false), until(json, field, time, length), GsonHelper.getAsBoolean(json, "persist", true));
     }
 
-    private static void locator(String name, String field, Map<String, Locator> locators, @Nullable Set<String> bones) {
-        if (locators.containsKey(name)) {
-            return;
+    private static void locator(String name, String field, Set<String> locators, @Nullable Set<String> bones) {
+        if (!locators.contains(name) && bones != null && !bones.contains(name)) {
+            throw new JsonParseException(field + ": unknown locator '" + name + "', expected one of " + locators + " or a bone " + bones);
         }
-        if (bones != null && !bones.contains(name)) {
-            throw new JsonParseException(field + ": unknown locator '" + name + "', expected one of " + locators.keySet() + " or a bone " + bones);
-        }
-        locators.put(name, Locator.bone(name));
     }
 
     private static float until(JsonObject json, String field, float time, float length) {

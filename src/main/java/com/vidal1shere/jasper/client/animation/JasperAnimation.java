@@ -7,6 +7,7 @@ import com.vidal1shere.jasper.client.effect.AnimationEffect;
 import com.vidal1shere.jasper.client.effect.timeline.EffectEntry;
 import com.vidal1shere.jasper.client.effect.timeline.EffectTimeline;
 import com.vidal1shere.jasper.client.molang.MolangValue;
+import com.vidal1shere.jasper.util.ParentChains;
 import net.minecraft.client.model.geom.PartPose;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -17,12 +18,18 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
-// The pivot only means something for the item, the one kind with no model to take pivots from
+/*
+ * The pivot only means something for the item, the one kind with no model to take pivots from.
+ * The bone locators are the bones the effects read as locators, captured at the bone itself.
+ */
 @OnlyIn(Dist.CLIENT)
-public record JasperAnimation(float length, LoopType loop, float blendTicks, BoneTimeline keyframes, BlendMode mode, Map<String, BlendMode> boneModes, Look look, Vector3f pivot, Map<String, Locator> locators, EffectTimeline effects) {
+public record JasperAnimation(float length, LoopType loop, float blendTicks, BoneTimeline keyframes, BlendMode mode, Map<String, BlendMode> boneModes, Look look, Vector3f pivot, Map<String, Locator> locators,
+                             Set<String> boneLocators, EffectTimeline effects) {
     public static final Vector3f NO_PIVOT = new Vector3f();
     public static final float DEFAULT_BLEND_TICKS = 2.0F;
 
@@ -35,6 +42,23 @@ public record JasperAnimation(float length, LoopType loop, float blendTicks, Bon
             case LOOP -> length > 0.0F ? elapsedSeconds % length : 0.0F;
             case HOLD_ON_LAST_FRAME, PLAY_ONCE -> Math.min(elapsedSeconds, length);
         };
+    }
+
+    // The locators the effects name that are not declared, so they are bones
+    public static Set<String> boneLocators(EffectTimeline effects, Map<String, Locator> locators) {
+        Set<String> bones = new LinkedHashSet<>();
+        for (EffectEntry entry : effects.entries()) {
+            if (entry.locator() != null) {
+                bones.add(entry.locator());
+            }
+            bones.addAll(entry.effect().locators());
+        }
+        bones.removeAll(locators.keySet());
+        return Set.copyOf(bones);
+    }
+
+    public boolean hasLocators() {
+        return !locators.isEmpty() || !boneLocators.isEmpty();
     }
 
     public BlendMode mode(String bone) {
@@ -121,7 +145,7 @@ public record JasperAnimation(float length, LoopType loop, float blendTicks, Bon
         }
 
         public Builder locator(String name, String parent, Vector3f position) {
-            locators.put(name, new Locator(parent, PartPose.offset(position.x, position.y, position.z), true));
+            locators.put(name, new Locator(parent, PartPose.offset(position.x, position.y, position.z)));
             return this;
         }
 
@@ -138,7 +162,6 @@ public record JasperAnimation(float length, LoopType loop, float blendTicks, Bon
         public JasperAnimation build() {
             BoneTimeline timeline = keyframes.build();
             float length = this.length >= 0.0F ? this.length : timeline.lastKeyframe();
-            Map<String, Locator> all = new LinkedHashMap<>(locators);
             for (EffectEntry entry : effects) {
                 if (entry.time() < 0.0F || entry.time() > length) {
                     throw new IllegalArgumentException("Effect at " + entry.time() + " is outside the animation length " + length);
@@ -146,26 +169,16 @@ public record JasperAnimation(float length, LoopType loop, float blendTicks, Bon
                 if (!Float.isNaN(entry.until()) && !Float.isInfinite(entry.until()) && (entry.until() <= entry.time() || entry.until() > length)) {
                     throw new IllegalArgumentException("Effect at " + entry.time() + " has an until of " + entry.until() + ", which must be after it and at most " + length);
                 }
-                if (entry.locator() != null) {
-                    all.putIfAbsent(entry.locator(), Locator.bone(entry.locator()));
-                }
-                entry.effect().locators().forEach(name -> all.putIfAbsent(name, Locator.bone(name)));
             }
-            for (Map.Entry<String, Locator> entry : all.entrySet()) {
-                String parent = entry.getValue().parent();
-                if (parent.equals(entry.getKey())) {
-                    continue;
-                }
-                for (int depth = 0; all.containsKey(parent) && !all.get(parent).parent().equals(parent); depth++) {
-                    if (depth >= all.size()) {
-                        throw new IllegalArgumentException("The parents of locator " + entry.getKey() + " make a cycle");
-                    }
-                    parent = all.get(parent).parent();
-                }
+            String cycle = ParentChains.loop(locators.keySet(), name -> Locator.parent(locators, name));
+            if (cycle != null) {
+                throw new IllegalArgumentException("The parents of locator " + cycle + " make a cycle");
             }
             List<EffectEntry> sorted = new ArrayList<>(effects);
             sorted.sort(Comparator.comparingDouble(EffectEntry::time));
-            return new JasperAnimation(length, loop, blendTicks, timeline, mode, Map.copyOf(boneModes), look, pivot, Map.copyOf(all), new EffectTimeline(List.copyOf(sorted)));
+            EffectTimeline effectTimeline = new EffectTimeline(List.copyOf(sorted));
+            return new JasperAnimation(length, loop, blendTicks, timeline, mode, Map.copyOf(boneModes), look, pivot, Map.copyOf(locators), boneLocators(effectTimeline, locators),
+                    effectTimeline);
         }
     }
 }

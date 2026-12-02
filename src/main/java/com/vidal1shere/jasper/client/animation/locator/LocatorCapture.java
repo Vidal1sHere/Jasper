@@ -1,6 +1,7 @@
 package com.vidal1shere.jasper.client.animation.locator;
 
 import com.vidal1shere.jasper.Jasper;
+import com.vidal1shere.jasper.client.animation.AnimationTrack;
 import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.JasperAnimation;
 import com.vidal1shere.jasper.client.animation.TrackFrame;
@@ -73,20 +74,33 @@ public final class LocatorCapture {
                     continue;
                 }
                 for (String name : animation.locators().keySet()) {
-                    Matrix4f matrix = matrix(name, animation.locators(), frame.mirrored(), frames, count, parents, counterpart, unit);
-                    if (matrix == null) {
-                        continue;
-                    }
-                    matrix.transformPosition(POINT.zero());
-                    CapturedLocator captured = new CapturedLocator(camera.add(POINT.x, POINT.y, POINT.z), tick, renderFrame);
-                    frame.fade(i).capture(name, captured);
-                    if (data == null) {
-                        data = entity.getData(ClientAttachments.LOCATORS);
-                    }
-                    data.put(target, name, captured);
+                    data = store(entity, target, frame.fade(i), name, matrix(name, animation.locators(), frame.mirrored(), frames, count, parents, counterpart, unit), camera, tick, data);
+                }
+                for (String bone : animation.boneLocators()) {
+                    data = store(entity, target, frame.fade(i), bone, bone(frame.mirrored() ? counterpart.apply(bone) : bone, parents), camera, tick, data);
                 }
             }
         }
+    }
+
+    // Returns the locator data, fetched the first time a locator is stored
+    @Nullable
+    private static LocatorData store(Entity entity, AnimationTarget target, AnimationTrack.Fade fade, String name, @Nullable Matrix4f matrix, Vec3 camera, long tick, @Nullable LocatorData data) {
+        if (matrix == null) {
+            return data;
+        }
+        matrix.transformPosition(POINT.zero());
+        CapturedLocator captured = new CapturedLocator(camera.add(POINT.x, POINT.y, POINT.z), tick, renderFrame);
+        fade.capture(name, captured);
+        LocatorData stored = data != null ? data : entity.getData(ClientAttachments.LOCATORS);
+        stored.put(target, name, captured);
+        return stored;
+    }
+
+    @Nullable
+    private static Matrix4f bone(String bone, Function<String, Matrix4fc> parents) {
+        Matrix4fc base = parents.apply(bone);
+        return base == null ? null : new Matrix4f(base);
     }
 
     public static Matrix4f part(Matrix4fc base, ModelPart part) {
@@ -96,24 +110,17 @@ public final class LocatorCapture {
     @Nullable
     private static Matrix4f matrix(String name, Map<String, Locator> locators, boolean mirrored, List<TrackFrame> frames, int count, Function<String, Matrix4fc> parents, UnaryOperator<String> counterpart, float unit) {
         Locator locator = locators.get(name);
-        String parent = mirrored ? counterpart.apply(locator.parent()) : locator.parent();
-        Matrix4f matrix;
-        if (!locator.parent().equals(name) && locators.containsKey(locator.parent())) {
-            matrix = matrix(locator.parent(), locators, mirrored, frames, count, parents, counterpart, unit);
-        } else {
-            Matrix4fc base = parents.apply(parent);
-            matrix = base == null ? null : new Matrix4f(base);
-        }
+        Matrix4f matrix = locators.containsKey(locator.parent())
+                ? matrix(locator.parent(), locators, mirrored, frames, count, parents, counterpart, unit)
+                : bone(mirrored ? counterpart.apply(locator.parent()) : locator.parent(), parents);
         if (matrix == null) {
             return null;
         }
         PartPose rest = locator.rest(mirrored);
         POSE.reset();
         POSE.position.set(rest.x, rest.y, rest.z);
-        if (locator.animated()) {
-            for (int f = 0; f < count; f++) {
-                frames.get(f).resolve(name, POSE, rest);
-            }
+        for (int f = 0; f < count; f++) {
+            frames.get(f).resolve(name, POSE, rest);
         }
         return matrix.translate(POSE.position.x * unit, POSE.position.y * unit, POSE.position.z * unit)
                 .rotateZYX(POSE.rotation.z, POSE.rotation.y, POSE.rotation.x)
