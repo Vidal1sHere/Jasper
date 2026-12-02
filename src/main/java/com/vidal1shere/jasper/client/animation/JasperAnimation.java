@@ -6,7 +6,6 @@ import com.vidal1shere.jasper.client.animation.locator.Locator;
 import com.vidal1shere.jasper.client.effect.AnimationEffect;
 import com.vidal1shere.jasper.client.effect.timeline.EffectEntry;
 import com.vidal1shere.jasper.client.effect.timeline.EffectTimeline;
-import com.vidal1shere.jasper.client.effect.timeline.MolangEffect;
 import com.vidal1shere.jasper.client.molang.MolangValue;
 import net.minecraft.client.model.geom.PartPose;
 import net.neoforged.api.distmarker.Dist;
@@ -132,16 +131,7 @@ public record JasperAnimation(float length, LoopType loop, float blendTicks, Bon
 
         // until is a later time of the animation, EffectEntry.UNTIL_END or EffectEntry.NO_UNTIL
         public Builder effect(float time, AnimationEffect effect, @Nullable String locator, boolean follow, float until, boolean persist) {
-            effects.add(new EffectEntry(time, effect, null, locator, follow, until, persist));
-            return this;
-        }
-
-        public Builder effect(float time, MolangEffect effect) {
-            return effect(time, effect, null, false, EffectEntry.NO_UNTIL, true);
-        }
-
-        public Builder effect(float time, MolangEffect effect, @Nullable String locator, boolean follow, float until, boolean persist) {
-            effects.add(new EffectEntry(time, effect.placeholder(), effect, locator, follow, until, persist));
+            effects.add(new EffectEntry(time, effect, locator, follow, until, persist));
             return this;
         }
 

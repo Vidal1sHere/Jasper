@@ -1,5 +1,8 @@
 package com.vidal1shere.jasper.client.effect.builtin.screen.shake;
 
+import com.vidal1shere.jasper.client.effect.builtin.screen.ScreenFade;
+import com.vidal1shere.jasper.client.molang.MolangContext;
+import com.vidal1shere.jasper.client.effect.EffectNumber;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.vidal1shere.jasper.client.JasperClientConfig;
@@ -12,16 +15,22 @@ import com.vidal1shere.jasper.client.effect.spec.Fade;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import java.util.Optional;
+
 // Intensity in degrees, frequency in oscillations per second, times in game ticks
 @OnlyIn(Dist.CLIENT)
-public record CameraShakeEffect(float intensity, float frequency, float duration, Fade fadeIn, Fade fadeOut) implements ScreenEffect {
+public record CameraShakeEffect(EffectNumber intensity, EffectNumber frequency, EffectNumber duration, Fade fadeIn, Fade fadeOut) implements ScreenEffect {
     public static final MapCodec<CameraShakeEffect> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            EffectCodecs.number(0.0F, Float.MAX_VALUE).optionalFieldOf("intensity", 1.0F).forGetter(CameraShakeEffect::intensity),
-            EffectCodecs.number(0.0F, Float.MAX_VALUE).optionalFieldOf("frequency", 15.0F).forGetter(CameraShakeEffect::frequency),
-            EffectCodecs.number(0.0F, Float.MAX_VALUE).optionalFieldOf("duration", 0.0F).forGetter(CameraShakeEffect::duration),
+            EffectCodecs.number(0.0F, Float.MAX_VALUE).optionalFieldOf("intensity", EffectNumber.of(1.0F)).forGetter(CameraShakeEffect::intensity),
+            EffectCodecs.number(0.0F, Float.MAX_VALUE).optionalFieldOf("frequency", EffectNumber.of(15.0F)).forGetter(CameraShakeEffect::frequency),
+            EffectCodecs.number(0.0F, Float.MAX_VALUE).optionalFieldOf("duration", EffectNumber.of(0.0F)).forGetter(CameraShakeEffect::duration),
             Fade.CODEC.optionalFieldOf("fade_in", Fade.NONE).forGetter(CameraShakeEffect::fadeIn),
-            Fade.CODEC.optionalFieldOf("fade_out", new Fade(6.0F, Easing.EASE_OUT_QUAD, 0.0F)).forGetter(CameraShakeEffect::fadeOut)
+            Fade.CODEC.optionalFieldOf("fade_out", new Fade(EffectNumber.of(6.0F), Easing.EASE_OUT_QUAD, Optional.empty())).forGetter(CameraShakeEffect::fadeOut)
     ).apply(instance, CameraShakeEffect::new));
+
+    public CameraShakeEffect(float intensity, float frequency, float duration, Fade fadeIn, Fade fadeOut) {
+        this(EffectNumber.of(intensity), EffectNumber.of(frequency), EffectNumber.of(duration), fadeIn, fadeOut);
+    }
 
     @Override
     public boolean enabled() {
@@ -30,6 +39,7 @@ public record CameraShakeEffect(float intensity, float frequency, float duration
 
     @Override
     public PlayingEffect play(EffectContext context) {
-        return CameraShakes.start(this, context.bound());
+        MolangContext molang = context.molang();
+        return CameraShakes.start(intensity.get(molang), frequency.get(molang), new ScreenFade(ScreenFade.GAME_TICKS, duration.get(molang), fadeIn.resolve(molang), fadeOut.resolve(molang), context.bound()));
     }
 }

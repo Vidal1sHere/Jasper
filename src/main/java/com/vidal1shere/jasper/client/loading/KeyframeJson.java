@@ -12,13 +12,14 @@ import com.vidal1shere.jasper.util.Easing;
 import com.vidal1shere.jasper.client.animation.keyframe.BoneKeyframe;
 import com.vidal1shere.jasper.client.molang.MolangParser;
 import com.vidal1shere.jasper.client.molang.MolangValue;
+import com.vidal1shere.jasper.client.molang.MolangVector;
 import com.vidal1shere.jasper.util.JsonFields;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -29,9 +30,6 @@ import java.util.Set;
 
 @OnlyIn(Dist.CLIENT)
 public final class KeyframeJson {
-    public static final Vector3f POSITION_UNITS = new Vector3f(1.0F, -1.0F, 1.0F);
-    private static final Vector3f ROTATION_UNITS = new Vector3f(Mth.DEG_TO_RAD);
-    private static final Vector3f SCALE_UNITS = new Vector3f(1.0F);
 
     private static final Set<String> ROOT_FIELDS = Set.of("format_version", "geckolib_format_version", "animations", "locators");
     private static final Set<String> ANIMATION_FIELDS = Set.of("animation_length", "loop", "bones", "blend_ticks", "pre_animation", "locators", "effects");
@@ -65,9 +63,9 @@ public final class KeyframeJson {
                 }
             }
             BoneChannels animation = new BoneChannels(
-                    channel(channels, "position", field, POSITION_UNITS),
-                    channel(channels, "rotation", field, ROTATION_UNITS),
-                    channel(channels, "scale", field, SCALE_UNITS)
+                    channel(channels, "position", field, BoneKeyframe.POSITION_UNITS),
+                    channel(channels, "rotation", field, BoneKeyframe.ROTATION_UNITS),
+                    channel(channels, "scale", field, BoneKeyframe.SCALE_UNITS)
             );
             parsed.put(name, animation);
         }
@@ -75,13 +73,11 @@ public final class KeyframeJson {
     }
 
     public static Vector3f constantVector(JsonElement element, String field) {
-        MolangValue[] values = vector(element, field, SCALE_UNITS);
-        for (MolangValue value : values) {
-            if (!value.isConstant()) {
-                throw new JsonParseException(field + ": expected numbers");
-            }
+        MolangVector vector = vector(element, field);
+        if (!vector.isConstant()) {
+            throw new JsonParseException(field + ": expected numbers");
         }
-        return new Vector3f(values[0].get(null), values[1].get(null), values[2].get(null));
+        return vector.get(null, new Vector3f());
     }
 
     private static MolangValue preAnimation(JsonObject json) {
@@ -105,7 +101,7 @@ public final class KeyframeJson {
         }
     }
 
-    private static BoneKeyframe[] channel(JsonObject bone, String name, String boneField, Vector3f units) {
+    private static BoneKeyframe[] channel(JsonObject bone, String name, String boneField, Vector3fc units) {
         if (!bone.has(name)) {
             return BoneChannels.NONE;
         }
@@ -123,7 +119,7 @@ public final class KeyframeJson {
         return keyframes.toArray(BoneKeyframe[]::new);
     }
 
-    private static void keyframe(String time, JsonElement value, String field, Vector3f units, List<BoneKeyframe> out) {
+    private static void keyframe(String time, JsonElement value, String field, Vector3fc units, List<BoneKeyframe> out) {
         float timestamp;
         try {
             timestamp = Float.parseFloat(time);
@@ -131,7 +127,7 @@ public final class KeyframeJson {
             throw new JsonParseException(field + ": keyframe time must be a number");
         }
         if (!value.isJsonObject()) {
-            out.add(create(timestamp, vector(value, field, units), Easing.LINEAR, 0.0F));
+            out.add(create(timestamp, vector(value, field).scaled(units), Easing.LINEAR, 0.0F));
             return;
         }
         JsonObject object = value.getAsJsonObject();
@@ -143,32 +139,32 @@ public final class KeyframeJson {
                 throw new JsonParseException(field + ": use either 'vector' or 'pre'/'post'");
             }
             if (object.has("pre")) {
-                out.add(create(timestamp, prePost(object.get("pre"), field + ".pre", units), easing, argument));
+                out.add(create(timestamp, prePost(object.get("pre"), field + ".pre").scaled(units), easing, argument));
             }
             if (object.has("post")) {
-                out.add(create(timestamp, prePost(object.get("post"), field + ".post", units), easing, argument));
+                out.add(create(timestamp, prePost(object.get("post"), field + ".post").scaled(units), easing, argument));
             }
             return;
         }
         if (!object.has("vector")) {
             throw new JsonParseException(field + ": missing 'vector'");
         }
-        out.add(create(timestamp, vector(object.get("vector"), field + ".vector", units), easing, argument));
+        out.add(create(timestamp, vector(object.get("vector"), field + ".vector").scaled(units), easing, argument));
     }
 
-    private static MolangValue[] prePost(JsonElement element, String field, Vector3f units) {
+    private static MolangVector prePost(JsonElement element, String field) {
         if (!element.isJsonObject()) {
-            return vector(element, field, units);
+            return vector(element, field);
         }
         JsonObject object = element.getAsJsonObject();
         if (object.size() != 1 || !object.has("vector")) {
             throw new JsonParseException(field + ": expected a vector or an object with only 'vector'");
         }
-        return vector(object.get("vector"), field + ".vector", units);
+        return vector(object.get("vector"), field + ".vector");
     }
 
-    private static BoneKeyframe create(float time, MolangValue[] values, Easing easing, float argument) {
-        return new BoneKeyframe(time, values[0], values[1], values[2], easing, argument);
+    private static BoneKeyframe create(float time, MolangVector value, Easing easing, float argument) {
+        return new BoneKeyframe(time, value, easing, argument);
     }
 
     private static Easing easing(JsonObject object, String field) {
@@ -203,10 +199,10 @@ public final class KeyframeJson {
         return args.get(0).getAsFloat();
     }
 
-    private static MolangValue[] vector(JsonElement element, String field, Vector3f units) {
+    private static MolangVector vector(JsonElement element, String field) {
         if (element.isJsonPrimitive()) {
             MolangValue value = value(element.getAsJsonPrimitive(), field);
-            return new MolangValue[]{scaled(value, units.x()), scaled(value, units.y()), scaled(value, units.z())};
+            return new MolangVector(value, value, value);
         }
         if (!element.isJsonArray() || element.getAsJsonArray().size() != 3) {
             throw new JsonParseException(field + ": expected a number, a molang string or an array of 3");
@@ -218,9 +214,9 @@ public final class KeyframeJson {
             if (!value.isJsonPrimitive()) {
                 throw new JsonParseException(field + "[" + i + "]: expected a number or a molang string");
             }
-            values[i] = scaled(value(value.getAsJsonPrimitive(), field + "[" + i + "]"), units.get(i));
+            values[i] = value(value.getAsJsonPrimitive(), field + "[" + i + "]");
         }
-        return values;
+        return new MolangVector(values[0], values[1], values[2]);
     }
 
     private static MolangValue value(JsonPrimitive primitive, String field) {
@@ -235,15 +231,5 @@ public final class KeyframeJson {
         } catch (IllegalArgumentException e) {
             throw new JsonParseException(field + ": " + e.getMessage());
         }
-    }
-
-    private static MolangValue scaled(MolangValue value, float factor) {
-        if (factor == 1.0F) {
-            return value;
-        }
-        if (value.isConstant()) {
-            return MolangValue.constant(value.get(null) * factor);
-        }
-        return context -> value.get(context) * factor;
     }
 }

@@ -1,5 +1,10 @@
 package com.vidal1shere.jasper.client.effect.timeline;
 
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.InteractionHand;
+import com.vidal1shere.jasper.client.molang.MolangQuery;
+import com.vidal1shere.jasper.client.molang.MolangContext;
+import com.vidal1shere.jasper.client.molang.BuiltinQueries;
 import com.vidal1shere.jasper.Jasper;
 import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.AnimationTrack;
@@ -8,7 +13,6 @@ import com.vidal1shere.jasper.client.data.CapturedLocator;
 import com.vidal1shere.jasper.client.data.ClientAnimationData;
 import com.vidal1shere.jasper.client.data.EffectData;
 import com.vidal1shere.jasper.client.data.LayerState;
-import com.vidal1shere.jasper.client.effect.AnimationEffect;
 import com.vidal1shere.jasper.client.effect.EffectContext;
 import com.vidal1shere.jasper.client.effect.PlayingEffect;
 import com.vidal1shere.jasper.client.molang.QuerySource;
@@ -89,16 +93,16 @@ public final class ClientEffects {
     // An entry of EffectJson.parseEntry started on an entity outside any animation; the position stands in without a captured locator, the queries add molang values of the caller
     @Nullable
     public static EffectHandle play(Entity entity, AnimationTarget target, EffectEntry entry, Supplier<Vec3> position, @Nullable QuerySource queries) {
-        return play(entity, target, entry, 0.0F, null, null, entry.until(), position, queries);
+        return play(entity, target, target.hand(), entry, 0.0F, null, null, entry.until(), position, queries);
     }
 
     // The one way an effect starts, from a keyframe (key and the fade that fired it) or from outside
     @Nullable
-    private static EffectHandle play(Entity entity, AnimationTarget target, EffectEntry effect, float at, @Nullable LayerKey key, @Nullable AnimationTrack.Fade fade, float until,
-                                     Supplier<Vec3> position, @Nullable QuerySource queries) {
-        EffectContext context = new EffectContext(entity, target, effect.locator(), effect.follow(), effect.persist(), !Float.isNaN(effect.until()), position, fade);
-        AnimationEffect resolved = effect.molang() == null ? effect.effect() : effect.molang().resolve(entity, target, at, queries);
-        PlayingEffect instance = resolved == null ? null : resolved.start(context);
+    private static EffectHandle play(Entity entity, AnimationTarget target, InteractionHand hand, EffectEntry effect, float at, @Nullable LayerKey key, @Nullable AnimationTrack.Fade fade,
+                                     float until, Supplier<Vec3> position, @Nullable QuerySource queries) {
+        EffectContext context = new EffectContext(entity, target, effect.locator(), effect.follow(), effect.persist(), !Float.isNaN(effect.until()), position, fade,
+                molang(entity, hand, at, queries));
+        PlayingEffect instance = effect.effect().start(context);
         if (instance == null) {
             return null;
         }
@@ -117,14 +121,27 @@ public final class ClientEffects {
             double until = i + 1 < track.size() ? Math.min(now, track.fade(i + 1).start()) : now;
             float to = fade.entry().elapsed(until);
             if (to > fade.fired()) {
-                fire(entity, key, fade, track.animation(i, firstPerson), fade.fired(), to, now);
+                fire(entity, key, layer.hand(), fade, track.animation(i, firstPerson), fade.fired(), to, now);
                 fade.setFired(to);
             }
         }
         track.prune(now);
     }
 
-    private static void fire(Entity entity, LayerKey key, AnimationTrack.Fade fade, @Nullable JasperAnimation animation, float from, float to, long now) {
+    // Effects start in the client tick, so the queries read the state of the tick
+    private static MolangContext molang(Entity entity, InteractionHand hand, float at, @Nullable QuerySource queries) {
+        MolangContext context = new MolangContext();
+        if (entity instanceof LivingEntity living) {
+            BuiltinQueries.fill(context, living, hand, 1.0F);
+            if (queries != null) {
+                queries.fill(context, living, hand, 1.0F);
+            }
+        }
+        context.set(MolangQuery.ANIM_TIME, at);
+        return context;
+    }
+
+    private static void fire(Entity entity, LayerKey key, InteractionHand hand, AnimationTrack.Fade fade, @Nullable JasperAnimation animation, float from, float to, long now) {
         if (animation == null || animation.effects().isEmpty()) {
             return;
         }
@@ -132,7 +149,7 @@ public final class ClientEffects {
         animation.effects().fire(from, to, animation.length(), fade.entry().cycles(animation), (effect, at) -> {
             if (visible(firstPerson, key.target(), effect)) {
                 float until = Float.isNaN(effect.until()) || Float.isInfinite(effect.until()) ? effect.until() : at - effect.time() + effect.until();
-                PendingEffect pending = new PendingEffect(key, fade, effect, at, until, locatedOnly(firstPerson, key.target(), effect), now);
+                PendingEffect pending = new PendingEffect(key, fade, hand, effect, at, until, locatedOnly(firstPerson, key.target(), effect), now);
                 if (!settle(entity, pending, now)) {
                     entity.getData(ClientAttachments.EFFECTS).pending().add(pending);
                 }
@@ -150,7 +167,7 @@ public final class ClientEffects {
                 return true;
             }
         }
-        play(entity, pending.key().target(), pending.effect(), pending.at(), pending.key(), pending.fade(), pending.until(), entity::position, null);
+        play(entity, pending.key().target(), pending.hand(), pending.effect(), pending.at(), pending.key(), pending.fade(), pending.until(), entity::position, null);
         return true;
     }
 

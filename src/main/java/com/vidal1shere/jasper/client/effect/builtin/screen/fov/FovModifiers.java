@@ -18,12 +18,11 @@ import java.util.List;
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Jasper.MOD_ID, value = Dist.CLIENT)
 public final class FovModifiers {
-    private static final List<ScreenFade<FovEffect>> ACTIVE = new ArrayList<>();
+    private static final List<Change> ACTIVE = new ArrayList<>();
 
-    static ScreenFade<FovEffect> start(FovEffect effect, boolean bound) {
-        ScreenFade<FovEffect> change = new ScreenFade<>(effect, ScreenFade.GAME_TICKS, effect.duration(), effect.fadeIn(), effect.fadeOut(), bound);
-        ACTIVE.add(change);
-        return change;
+    static ScreenFade start(float amount, ScreenFade fade) {
+        ACTIVE.add(new Change(fade, amount));
+        return fade;
     }
 
     @SubscribeEvent
@@ -37,10 +36,10 @@ public final class FovModifiers {
             return;
         }
         long now = level.getGameTime();
-        ACTIVE.removeIf(change -> change.over(now));
+        ACTIVE.removeIf(change -> change.fade.over(now));
         float modifier = event.getNewFovModifier();
-        for (ScreenFade<FovEffect> change : ACTIVE) {
-            modifier *= 1.0F + change.effect.amount() * change.strength(now);
+        for (Change change : ACTIVE) {
+            modifier *= 1.0F + change.amount * change.fade.strength(now);
         }
         event.setNewFovModifier(modifier);
     }
@@ -48,5 +47,8 @@ public final class FovModifiers {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ACTIVE.clear();
+    }
+
+    private record Change(ScreenFade fade, float amount) {
     }
 }

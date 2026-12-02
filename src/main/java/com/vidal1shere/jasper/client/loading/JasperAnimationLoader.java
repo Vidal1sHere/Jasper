@@ -1,5 +1,6 @@
 package com.vidal1shere.jasper.client.loading;
 
+import com.vidal1shere.jasper.client.animation.keyframe.BoneKeyframe;
 import com.google.common.base.Suppliers;
 import com.google.common.collect.Sets;
 import com.google.gson.JsonElement;
@@ -140,7 +141,7 @@ public final class JasperAnimationLoader extends SimplePreparableReloadListener<
             }
             JsonObject locator = GsonHelper.convertToJsonObject(entry.getValue(), field);
             JsonFields.check(locator, LOCATOR_FIELDS, field);
-            Vector3f position = locator.has("position") ? KeyframeJson.constantVector(locator.get("position"), field + ".position").mul(KeyframeJson.POSITION_UNITS) : new Vector3f();
+            Vector3f position = locator.has("position") ? KeyframeJson.constantVector(locator.get("position"), field + ".position").mul(BoneKeyframe.POSITION_UNITS) : new Vector3f();
             locators.put(name, new Locator(GsonHelper.getAsString(locator, "parent"), PartPose.offset(position.x, position.y, position.z), true));
         }
         return locators;

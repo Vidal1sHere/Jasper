@@ -18,12 +18,11 @@ import java.util.List;
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Jasper.MOD_ID, value = Dist.CLIENT)
 public final class Flashes {
-    private static final List<ScreenFade<FlashEffect>> ACTIVE = new ArrayList<>();
+    private static final List<Flash> ACTIVE = new ArrayList<>();
 
-    static ScreenFade<FlashEffect> start(FlashEffect effect, boolean bound) {
-        ScreenFade<FlashEffect> flash = new ScreenFade<>(effect, ScreenFade.REAL_MILLIS, effect.duration(), effect.fadeIn(), effect.fadeOut(), bound);
-        ACTIVE.add(flash);
-        return flash;
+    static ScreenFade start(int color, float opacity, ScreenFade fade) {
+        ACTIVE.add(new Flash(fade, color, opacity));
+        return fade;
     }
 
     @SubscribeEvent
@@ -37,11 +36,11 @@ public final class Flashes {
         }
         long now = Util.getMillis();
         GuiGraphics graphics = event.getGuiGraphics();
-        ACTIVE.removeIf(flash -> flash.over(now));
-        for (ScreenFade<FlashEffect> flash : ACTIVE) {
-            int alpha = Math.round(flash.effect.opacity() * flash.strength(now) * 255.0F);
+        ACTIVE.removeIf(flash -> flash.fade.over(now));
+        for (Flash flash : ACTIVE) {
+            int alpha = Math.round(flash.opacity * flash.fade.strength(now) * 255.0F);
             if (alpha > 0) {
-                graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), alpha << 24 | flash.effect.color().getValue() & 0xFFFFFF);
+                graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), alpha << 24 | flash.color & 0xFFFFFF);
             }
         }
     }
@@ -49,5 +48,8 @@ public final class Flashes {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ACTIVE.clear();
+    }
+
+    private record Flash(ScreenFade fade, int color, float opacity) {
     }
 }

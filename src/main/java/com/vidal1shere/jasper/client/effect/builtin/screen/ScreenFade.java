@@ -12,22 +12,20 @@ import net.neoforged.api.distmarker.OnlyIn;
 import java.util.function.LongSupplier;
 
 @OnlyIn(Dist.CLIENT)
-public final class ScreenFade<E> implements PlayingEffect {
+public final class ScreenFade implements PlayingEffect {
     public static final LongSupplier REAL_MILLIS = Util::getMillis;
     public static final LongSupplier GAME_TICKS = () -> {
         ClientLevel level = Minecraft.getInstance().level;
         return level == null ? 0L : level.getGameTime();
     };
 
-    public final E effect;
     private final LongSupplier clock;
-    private final Fade fadeIn;
-    private final Fade fadeOut;
+    private final Fade.Curve fadeIn;
+    private final Fade.Curve fadeOut;
     public final long start;
     private long released;
 
-    public ScreenFade(E effect, LongSupplier clock, float duration, Fade fadeIn, Fade fadeOut, boolean bound) {
-        this.effect = effect;
+    public ScreenFade(LongSupplier clock, float duration, Fade.Curve fadeIn, Fade.Curve fadeOut, boolean bound) {
         this.clock = clock;
         this.fadeIn = fadeIn;
         this.fadeOut = fadeOut;

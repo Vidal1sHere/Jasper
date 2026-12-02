@@ -1,5 +1,8 @@
 package com.vidal1shere.jasper.client.effect.builtin.particle;
 
+import com.vidal1shere.jasper.client.molang.MolangContext;
+import com.vidal1shere.jasper.client.molang.MolangVector;
+import com.vidal1shere.jasper.client.effect.EffectNumber;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.vidal1shere.jasper.client.effect.AnimationEffect;
@@ -25,19 +28,24 @@ import java.util.List;
 import java.util.Optional;
 
 @OnlyIn(Dist.CLIENT)
-public record ParticleEffect(ParticleOptions particle, int count, Vec3 spread, float speed, Vec3 velocity, Optional<Integer> lifetime, int interval, ParticleShape shape) implements AnimationEffect {
+public record ParticleEffect(ParticleOptions particle, EffectNumber count, MolangVector spread, EffectNumber speed, MolangVector velocity, Optional<EffectNumber> lifetime, EffectNumber interval,
+                             ParticleShape shape) implements AnimationEffect {
     private static final double MAX_DISTANCE_SQUARED = 32.0 * 32.0;
 
     public static final MapCodec<ParticleEffect> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             ParticleTypes.CODEC.fieldOf("particle").forGetter(ParticleEffect::particle),
-            EffectCodecs.integer(1, Integer.MAX_VALUE).optionalFieldOf("count", 1).forGetter(ParticleEffect::count),
-            EffectCodecs.vector().optionalFieldOf("spread", Vec3.ZERO).forGetter(ParticleEffect::spread),
-            EffectCodecs.number(0.0F, Float.MAX_VALUE).optionalFieldOf("speed", 0.0F).forGetter(ParticleEffect::speed),
-            EffectCodecs.vector().optionalFieldOf("velocity", Vec3.ZERO).forGetter(ParticleEffect::velocity),
+            EffectCodecs.integer(1, Integer.MAX_VALUE).optionalFieldOf("count", EffectNumber.of(1.0F)).forGetter(ParticleEffect::count),
+            EffectCodecs.vector().optionalFieldOf("spread", MolangVector.ZERO).forGetter(ParticleEffect::spread),
+            EffectCodecs.number(0.0F, Float.MAX_VALUE).optionalFieldOf("speed", EffectNumber.of(0.0F)).forGetter(ParticleEffect::speed),
+            EffectCodecs.vector().optionalFieldOf("velocity", MolangVector.ZERO).forGetter(ParticleEffect::velocity),
             EffectCodecs.integer(1, Integer.MAX_VALUE).optionalFieldOf("lifetime").forGetter(ParticleEffect::lifetime),
-            EffectCodecs.integer(1, Integer.MAX_VALUE).optionalFieldOf("interval", 1).forGetter(ParticleEffect::interval),
+            EffectCodecs.integer(1, Integer.MAX_VALUE).optionalFieldOf("interval", EffectNumber.of(1.0F)).forGetter(ParticleEffect::interval),
             ParticleShape.CODEC.optionalFieldOf("shape", ParticleShape.GAUSSIAN).forGetter(ParticleEffect::shape)
     ).apply(instance, ParticleEffect::new));
+
+    public ParticleEffect(ParticleOptions particle, int count, Vec3 spread, float speed, Vec3 velocity, Optional<Integer> lifetime, int interval, ParticleShape shape) {
+        this(particle, EffectNumber.of(count), MolangVector.constant(spread), EffectNumber.of(speed), MolangVector.constant(velocity), lifetime.map(EffectNumber::of), EffectNumber.of(interval), shape);
+    }
 
     @Override
     @Nullable
@@ -46,8 +54,15 @@ public record ParticleEffect(ParticleOptions particle, int count, Vec3 spread, f
         return context.follow() || !context.persist() ? playing : null;
     }
 
+    Burst burst(MolangContext context) {
+        return new Burst(count.round(context), spread.get(context), speed.get(context), velocity.get(context), lifetime.map(value -> value.round(context)));
+    }
+
     // The particle engine returns the particles so they can be removed, but skips the checks of addParticle: the particles option and the camera distance
-    void spawn(Vec3 at, Entity entity, @Nullable List<Particle> spawned) {
+    void spawn(Burst burst, Vec3 at, Entity entity, @Nullable List<Particle> spawned) {
+        Vec3 spread = burst.spread;
+        Vec3 velocity = burst.velocity;
+        float speed = burst.speed;
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
@@ -59,7 +74,7 @@ public record ParticleEffect(ParticleOptions particle, int count, Vec3 spread, f
         }
         ParticleStatus status = minecraft.options.particles().get();
         RandomSource random = level.random;
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < burst.count; i++) {
             if (!force && (status == ParticleStatus.MINIMAL || status == ParticleStatus.DECREASED && random.nextInt(3) == 0)) {
                 continue;
             }
@@ -82,10 +97,13 @@ public record ParticleEffect(ParticleOptions particle, int count, Vec3 spread, f
             if (created == null) {
                 continue;
             }
-            lifetime.ifPresent(created::setLifetime);
+            burst.lifetime.ifPresent(created::setLifetime);
             if (spawned != null) {
                 spawned.add(created);
             }
         }
+    }
+
+    record Burst(int count, Vec3 spread, float speed, Vec3 velocity, Optional<Integer> lifetime) {
     }
 }

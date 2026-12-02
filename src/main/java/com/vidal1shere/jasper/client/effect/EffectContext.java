@@ -1,5 +1,6 @@
 package com.vidal1shere.jasper.client.effect;
 
+import com.vidal1shere.jasper.client.molang.MolangContext;
 import com.vidal1shere.jasper.client.animation.AnimationTrack;
 import com.vidal1shere.jasper.client.data.CapturedLocator;
 import com.vidal1shere.jasper.client.data.LocatorData;
@@ -28,15 +29,19 @@ public final class EffectContext {
     private final Supplier<Vec3> fallback;
     @Nullable
     private final AnimationTrack.Fade fade;
+    private final MolangContext molang;
     private Vec3 position;
 
     public EffectContext(Entity entity, AnimationTarget target, @Nullable String locator, boolean follow, boolean persist, boolean bound) {
-        this(entity, target, locator, follow, persist, bound, entity::position, null);
+        this(entity, target, locator, follow, persist, bound, entity::position, null, new MolangContext());
     }
 
-    // The fallback stands in while the locator is not rendered, or always without one; the fade that fired the effect owns its locators
+    /*
+     * The fallback stands in while the locator is not rendered, or always without one; the fade that fired the effect owns its locators.
+     * The molang context holds the queries of when the effect fired, for the numbers of the effect.
+     */
     public EffectContext(Entity entity, AnimationTarget target, @Nullable String locator, boolean follow, boolean persist, boolean bound, Supplier<Vec3> fallback,
-                         @Nullable AnimationTrack.Fade fade) {
+                         @Nullable AnimationTrack.Fade fade, MolangContext molang) {
         this.entity = entity;
         this.target = target;
         this.locator = locator;
@@ -45,6 +50,7 @@ public final class EffectContext {
         this.bound = bound;
         this.fallback = fallback;
         this.fade = fade;
+        this.molang = molang;
         Vec3 located = locator == null ? null : located(locator);
         this.position = located != null ? located : fallback.get();
     }
@@ -67,6 +73,10 @@ public final class EffectContext {
 
     public boolean bound() {
         return bound;
+    }
+
+    public MolangContext molang() {
+        return molang;
     }
 
     // A hand or armor target seen from its own eyes is recorded and drawn in the hand pass, armor only fires there on the arm

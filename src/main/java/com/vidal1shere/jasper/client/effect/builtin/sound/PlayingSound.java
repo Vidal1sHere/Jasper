@@ -17,6 +17,9 @@ import net.neoforged.api.distmarker.OnlyIn;
 final class PlayingSound implements PlayingEffect {
     private final SoundEffect effect;
     private final SoundSource source;
+    private final float volume;
+    private final float pitch;
+    private final int loops;
     private Sound current;
     private int plays;
     private boolean started;
@@ -24,6 +27,9 @@ final class PlayingSound implements PlayingEffect {
     PlayingSound(SoundEffect effect, SoundSource source, EffectContext context) {
         this.effect = effect;
         this.source = source;
+        this.volume = effect.volume().get(context.molang());
+        this.pitch = effect.pitch().get(context.molang());
+        this.loops = effect.loops().round(context.molang());
         play(context);
     }
 
@@ -33,7 +39,7 @@ final class PlayingSound implements PlayingEffect {
             return true;
         }
         // A sound that could not start, like an unknown one, is not tried again every tick
-        if (!started || !effect.loop() || effect.loops() > 0 && plays >= effect.loops()) {
+        if (!started || !effect.loop() || loops > 0 && plays >= loops) {
             return false;
         }
         play(context);
@@ -47,11 +53,11 @@ final class PlayingSound implements PlayingEffect {
 
     @Override
     public boolean endsByItself() {
-        return !effect.loop() || effect.loops() > 0;
+        return !effect.loop() || loops > 0;
     }
 
     private void play(EffectContext context) {
-        current = new Sound(SoundEvent.createVariableRangeEvent(effect.sound()), source, effect, context, effect.loop() && effect.loops() == 0);
+        current = new Sound(SoundEvent.createVariableRangeEvent(effect.sound()), source, volume, pitch, context, effect.loop() && loops == 0);
         manager().play(current);
         started = manager().isActive(current);
         plays++;
@@ -64,11 +70,11 @@ final class PlayingSound implements PlayingEffect {
     private static final class Sound extends AbstractTickableSoundInstance {
         private final EffectContext context;
 
-        private Sound(SoundEvent event, SoundSource source, SoundEffect effect, EffectContext context, boolean looping) {
+        private Sound(SoundEvent event, SoundSource source, float volume, float pitch, EffectContext context, boolean looping) {
             super(event, source, SoundInstance.createUnseededRandom());
             this.context = context;
-            this.volume = effect.volume();
-            this.pitch = effect.pitch();
+            this.volume = volume;
+            this.pitch = pitch;
             this.looping = looping;
             this.delay = 0;
             move();

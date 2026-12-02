@@ -13,6 +13,8 @@ import java.util.List;
 @OnlyIn(Dist.CLIENT)
 final class PlayingParticles implements PlayingEffect {
     private final ParticleEffect effect;
+    private final ParticleEffect.Burst burst;
+    private final int interval;
     private final boolean follow;
     @Nullable
     private final List<Particle> spawned;
@@ -22,8 +24,10 @@ final class PlayingParticles implements PlayingEffect {
         this.effect = effect;
         this.follow = context.follow();
         this.spawned = context.persist() ? null : new ArrayList<>();
-        this.wait = effect.interval();
-        effect.spawn(context.position(), context.entity(), spawned);
+        this.burst = effect.burst(context.molang());
+        this.interval = effect.interval().round(context.molang());
+        this.wait = interval;
+        effect.spawn(burst, context.position(), context.entity(), spawned);
     }
 
     @Override
@@ -35,8 +39,8 @@ final class PlayingParticles implements PlayingEffect {
             return spawned != null && !spawned.isEmpty();
         }
         if (--wait <= 0) {
-            wait = effect.interval();
-            effect.spawn(context.position(), context.entity(), spawned);
+            wait = interval;
+            effect.spawn(burst, context.position(), context.entity(), spawned);
         }
         return true;
     }

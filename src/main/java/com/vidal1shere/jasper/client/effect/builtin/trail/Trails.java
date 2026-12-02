@@ -122,24 +122,24 @@ public final class Trails {
         TrailEffect effect = trail.effect;
         List<Sample> samples = samples(trail, trail.origin(partialTick), now);
         if (effect.locators().size() == 1) {
-            samples = widen(samples, camera, effect.width() / 2.0F);
+            samples = widen(samples, camera, trail.width / 2.0F);
         }
         for (int k = 1; k < samples.size(); k++) {
             Sample previous = samples.get(k - 1);
             Sample sample = samples.get(k);
             for (int i = 0; i < sample.points().length - 1; i++) {
-                vertex(consumer, textured, level, camera, effect, previous, i);
-                vertex(consumer, textured, level, camera, effect, previous, i + 1);
-                vertex(consumer, textured, level, camera, effect, sample, i + 1);
-                vertex(consumer, textured, level, camera, effect, sample, i);
+                vertex(consumer, textured, level, camera, trail, previous, i);
+                vertex(consumer, textured, level, camera, trail, previous, i + 1);
+                vertex(consumer, textured, level, camera, trail, sample, i + 1);
+                vertex(consumer, textured, level, camera, trail, sample, i);
             }
         }
     }
 
     private static List<Sample> samples(PlayingTrail trail, Vec3 origin, double now) {
         List<PlayingTrail.Ring> rings = new ArrayList<>(trail.rings);
-        int smoothing = trail.effect.smoothing();
-        float lifetime = trail.effect.lifetime();
+        int smoothing = trail.smoothing;
+        float lifetime = trail.lifetime;
         List<Sample> samples = new ArrayList<>(rings.size() * (smoothing + 1));
         int count = trail.effect.locators().size();
         for (int k = 0; k < rings.size(); k++) {
@@ -203,15 +203,16 @@ public final class Trails {
         return world;
     }
 
-    private static void vertex(VertexConsumer consumer, boolean textured, ClientLevel level, Vec3 camera, TrailEffect effect, Sample sample, int index) {
+    private static void vertex(VertexConsumer consumer, boolean textured, ClientLevel level, Vec3 camera, PlayingTrail trail, Sample sample, int index) {
+        TrailEffect effect = trail.effect;
         Vec3 point = sample.points()[index];
-        float shrink = effect.shrinking(sample.age());
+        float shrink = trail.shrinking(sample.age());
         if (shrink > 0.0F) {
             point = point.lerp(center(sample.points()), shrink);
         }
         int light = effect.light() == Light.FULL ? LightTexture.FULL_BRIGHT : LevelRenderer.getLightColor(level, BlockPos.containing(point));
         consumer.addVertex((float) (point.x - camera.x), (float) (point.y - camera.y), (float) (point.z - camera.z))
-                .setColor(effect.argb(sample.age(), index));
+                .setColor(trail.argb(sample.age(), index));
         if (textured) {
             consumer.setUv(sample.age(), index / (sample.points().length - 1.0F));
         }

@@ -22,9 +22,8 @@ public final class CameraShakes {
     private static final List<Shake> ACTIVE = new ArrayList<>();
     private static final RandomSource RANDOM = RandomSource.create();
 
-    static ScreenFade<CameraShakeEffect> start(CameraShakeEffect effect, boolean bound) {
-        ScreenFade<CameraShakeEffect> fade = new ScreenFade<>(effect, ScreenFade.GAME_TICKS, effect.duration(), effect.fadeIn(), effect.fadeOut(), bound);
-        ACTIVE.add(new Shake(fade, RANDOM.nextFloat() * Mth.TWO_PI));
+    static ScreenFade start(float intensity, float frequency, ScreenFade fade) {
+        ACTIVE.add(new Shake(fade, intensity, frequency, RANDOM.nextFloat() * Mth.TWO_PI));
         return fade;
     }
 
@@ -45,9 +44,9 @@ public final class CameraShakes {
         float roll = 0.0F;
         ACTIVE.removeIf(shake -> shake.fade.over(now));
         for (Shake shake : ACTIVE) {
-            ScreenFade<CameraShakeEffect> fade = shake.fade;
-            float amplitude = fade.effect.intensity() * fade.strength(now) * scale;
-            double phase = (now - fade.start) / 20.0 * fade.effect.frequency() * Mth.TWO_PI + shake.seed;
+            ScreenFade fade = shake.fade;
+            float amplitude = shake.intensity * fade.strength(now) * scale;
+            double phase = (now - fade.start) / 20.0 * shake.frequency * Mth.TWO_PI + shake.seed;
             pitch += amplitude * (float) Math.sin(phase);
             yaw += amplitude * 0.6F * (float) Math.sin(phase * 1.37 + 1.0);
             roll += amplitude * 0.4F * (float) Math.sin(phase * 0.71 + 2.0);
@@ -62,6 +61,6 @@ public final class CameraShakes {
         ACTIVE.clear();
     }
 
-    private record Shake(ScreenFade<CameraShakeEffect> fade, float seed) {
+    private record Shake(ScreenFade fade, float intensity, float frequency, float seed) {
     }
 }

@@ -14,6 +14,17 @@ public interface MolangValue {
         return false;
     }
 
+    // A unit conversion, folded into a constant
+    default MolangValue scaled(float factor) {
+        if (factor == 1.0F) {
+            return this;
+        }
+        if (isConstant()) {
+            return constant(get(null) * factor);
+        }
+        return context -> get(context) * factor;
+    }
+
     static MolangValue constant(float value) {
         return new Constant(value);
     }

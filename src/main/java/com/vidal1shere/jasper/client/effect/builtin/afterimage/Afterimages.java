@@ -227,7 +227,7 @@ public final class Afterimages {
         }
         double now = level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
         COPIES.removeIf(copy -> {
-            if (now - copy.born >= copy.owner.effect.lifetime()) {
+            if (now - copy.born >= copy.owner.lifetime()) {
                 copy.owner.copies--;
                 return true;
             }
@@ -261,7 +261,7 @@ public final class Afterimages {
             VertexConsumer consumer = buffers.getBuffer(batch.getKey());
             for (Drawn drawn : batch.getValue()) {
                 float age = (float) (now - drawn.copy.born);
-                draw(drawn.copy, drawn.mesh, consumer, camera, drawn.copy.owner.effect.argb(age), drawn.copy.owner.effect.scaleAt(age));
+                draw(drawn.copy, drawn.mesh, consumer, camera, drawn.copy.owner.argb(age), drawn.copy.owner.scaleAt(age));
             }
             buffers.endBatch(batch.getKey());
         }
