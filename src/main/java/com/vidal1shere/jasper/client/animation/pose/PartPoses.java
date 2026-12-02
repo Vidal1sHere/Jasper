@@ -6,13 +6,11 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 @OnlyIn(Dist.CLIENT)
 public final class PartPoses {
-    private static final BonePose CURRENT = new BonePose();
     private static final Quaternionf ROTATION = new Quaternionf();
 
     public static void read(ModelPart part, BonePose out) {
@@ -55,18 +53,6 @@ public final class PartPoses {
             } else {
                 out.scale.mul(pose.scale);
             }
-        }
-    }
-
-    public static void apply(ModelPart part, @Nullable ModelPart overlay, BonePose pose, BlendMode mode) {
-        if (!pose.isAnimated()) {
-            return;
-        }
-        read(part, CURRENT);
-        resolve(CURRENT, part.getInitialPose(), pose, mode, CURRENT);
-        write(CURRENT, part);
-        if (overlay != null) {
-            overlay.copyFrom(part);
         }
     }
 

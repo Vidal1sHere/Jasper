@@ -18,7 +18,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.InteractionHand;
@@ -41,7 +40,6 @@ import java.util.Optional;
 @EventBusSubscriber(modid = Jasper.MOD_ID, value = Dist.CLIENT)
 public final class JasperItemRenderer {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final PoseStack SCRATCH = new PoseStack();
     private static final Map<ModelLayerLocation, Optional<AnimatedItemModel>> MODELS = new HashMap<>();
 
     // renderByItem gets no entity, so the hand renderers set it
@@ -67,12 +65,8 @@ public final class JasperItemRenderer {
         holderHand = null;
     }
 
-    // False when the model of this display context is not a jasper:animated one, so the caller draws the item
-    public static boolean render(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        JasperItemModel baked = resolve(stack, displayContext);
-        if (baked == null) {
-            return false;
-        }
+    // The baked model is the one ItemRenderer.render resolved for this display context
+    public static void render(JasperItemModel baked, ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
         ModelLayerLocation layer = baked.model();
         if (stack.getItem() instanceof AnimatedItem item) {
             String override = item.modelLayer(stack, holder, holderHand);
@@ -82,7 +76,7 @@ public final class JasperItemRenderer {
         }
         AnimatedItemModel model = MODELS.computeIfAbsent(layer, JasperItemRenderer::bake).orElse(null);
         if (model == null) {
-            return true;
+            return;
         }
         ResourceLocation texture = baked.texture();
         if (stack.getItem() instanceof AnimatedItem item) {
@@ -110,16 +104,6 @@ public final class JasperItemRenderer {
         model.renderToBuffer(poseStack, consumer, packedLight, packedOverlay);
         attachments.render(context, poseStack, buffer, packedLight, packedOverlay);
         poseStack.popPose();
-        return true;
-    }
-
-    // renderByItem gets no baked model, so it is resolved again for this display context
-    @Nullable
-    private static JasperItemModel resolve(ItemStack stack, ItemDisplayContext displayContext) {
-        Minecraft minecraft = Minecraft.getInstance();
-        BakedModel model = minecraft.getItemRenderer().getModel(stack, minecraft.level, holder, 0);
-        SCRATCH.setIdentity();
-        return model.applyTransform(displayContext, SCRATCH, false) instanceof JasperItemModel jasper ? jasper : null;
     }
 
     private static Optional<AnimatedItemModel> bake(ModelLayerLocation layer) {

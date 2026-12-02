@@ -3,10 +3,10 @@
   "package": "com.vidal1shere.jasper.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "client.BlockEntityWithoutLevelRendererMixin",
     "client.HumanoidArmorLayerMixin",
     "client.ItemInHandLayerMixin",
     "client.ItemInHandRendererMixin",
+    "client.ItemRendererMixin",
     "client.LivingEntityRendererMixin",
     "client.MinecraftMixin",
     "client.PlayerModelMixin",

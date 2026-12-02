@@ -1,5 +1,6 @@
 package com.vidal1shere.jasper.client.animation;
 
+import com.vidal1shere.jasper.client.animation.pose.RestPose;
 import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.locator.Locator;
 import com.vidal1shere.jasper.client.data.ClientAnimationData;
@@ -105,7 +106,7 @@ public final class LayerFrames {
         return false;
     }
 
-    public void apply(Function<String, ModelPart> parts, Set<String> ignored) {
+    public void apply(Function<String, ModelPart> parts, RestPose rest, Set<String> ignored) {
         for (int f = 0; f < size; f++) {
             TrackFrame frame = frames.get(f);
             BONES.clear();
@@ -124,7 +125,7 @@ public final class LayerFrames {
             for (String bone : BONES) {
                 ModelPart part = parts.apply(bone);
                 if (part != null) {
-                    frame.apply(bone, part, null);
+                    frame.apply(bone, part, null, rest.of(bone, part));
                 }
             }
         }

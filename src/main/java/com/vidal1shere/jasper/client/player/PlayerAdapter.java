@@ -87,7 +87,8 @@ public final class PlayerAdapter {
         for (int i = 0; i < FRAMES.size(); i++) {
             TrackFrame frame = FRAMES.frame(i);
             for (String bone : PlayerBones.PARTS) {
-                frame.apply(bone, PlayerBones.part(model, bone), PlayerBones.overlay(model, bone));
+                ModelPart part = PlayerBones.part(model, bone);
+                frame.apply(bone, part, PlayerBones.overlay(model, bone), part.getInitialPose());
             }
         }
     }

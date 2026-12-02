@@ -141,7 +141,7 @@ public final class JasperArmorRenderer {
         model.parts().root().getAllParts().forEach(ModelPart::resetPose);
         attachments.resetPoses();
         follow.accept(model);
-        ArmorAdapter.applyParts(wearer, AnimationTarget.of(slot), model.parts(), attachments::bone, firstPersonArm, poseStack, partialTick);
+        ArmorAdapter.applyParts(wearer, AnimationTarget.of(slot), model.parts(), attachments::bone, model::rest, firstPersonArm, poseStack, partialTick);
         AttachmentContext context = AttachmentContext.armor(stack, wearer, partialTick);
         if (!firstPersonArm && Afterimages.wantsArmor(wearer)) {
             Afterimages.captureArmor(wearer, model, poseStack, packedLight, texture, attachments.draws(context, poseStack, packedLight, OverlayTexture.NO_OVERLAY));

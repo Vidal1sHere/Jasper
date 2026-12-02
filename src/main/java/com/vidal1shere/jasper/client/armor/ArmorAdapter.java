@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.vidal1shere.jasper.client.animation.LayerFrames;
 import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
+import com.vidal1shere.jasper.client.animation.pose.RestPose;
 import com.vidal1shere.jasper.client.data.ClientAnimationData;
 import com.vidal1shere.jasper.client.data.LayerState;
 import com.vidal1shere.jasper.client.loading.JasperAnimationLoader;
@@ -32,11 +33,11 @@ public final class ArmorAdapter {
     private static final LayerFrames FRAMES = new LayerFrames(null);
 
     // The bones are the parts and the attachments; locators hang from the parts, like on 3D items, in the world or on the first person arm
-    public static void applyParts(LivingEntity wearer, AnimationTarget target, PartLookup parts, Function<String, ModelPart> bones, boolean firstPersonArm, PoseStack poseStack, float partialTick) {
+    public static void applyParts(LivingEntity wearer, AnimationTarget target, PartLookup parts, Function<String, ModelPart> bones, RestPose rest, boolean firstPersonArm, PoseStack poseStack, float partialTick) {
         if (FRAMES.evaluate(wearer, target, InteractionHand.MAIN_HAND, partialTick, null) == 0) {
             return;
         }
-        FRAMES.apply(bones, Set.of());
+        FRAMES.apply(bones, rest, Set.of());
         if (FRAMES.hasLocators() && (firstPersonArm || LocatorCapture.inLevel())) {
             Matrix4f root = new Matrix4f(poseStack.last().pose());
             LocatorCapture.capture(wearer, target, FRAMES.frames(), FRAMES.size(), bone -> parts.matrix(root, bone), UnaryOperator.identity(), PIXEL);

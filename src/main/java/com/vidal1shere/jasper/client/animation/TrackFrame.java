@@ -94,12 +94,12 @@ public final class TrackFrame {
         return mirrorPairs != null;
     }
 
-    public void apply(String bone, ModelPart part, @Nullable ModelPart overlay) {
+    public void apply(String bone, ModelPart part, @Nullable ModelPart overlay, PartPose rest) {
         if (!animates(bone)) {
             return;
         }
         PartPoses.read(part, current);
-        blend(bone, part.getInitialPose());
+        blend(bone, rest);
         PartPoses.write(blended, part);
         if (overlay != null) {
             overlay.copyFrom(part);

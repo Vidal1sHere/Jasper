@@ -1,6 +1,7 @@
 package com.vidal1shere.jasper.client.item;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.vidal1shere.jasper.client.animation.pose.RestPose;
 import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.JasperAnimation;
 import com.vidal1shere.jasper.client.animation.LayerFrames;
@@ -76,7 +77,7 @@ public final class ItemAdapter {
         if (evaluate(entity, hand, firstPersonView, partialTick) == 0) {
             return;
         }
-        FRAMES.apply(bones, NOT_PARTS);
+        FRAMES.apply(bones, RestPose.INITIAL, NOT_PARTS);
         if (FRAMES.hasLocators() && (firstPersonView || LocatorCapture.inLevel())) {
             Matrix4f root = new Matrix4f(poseStack.last().pose());
             LocatorCapture.capture(entity, AnimationTarget.of(hand), FRAMES.frames(), FRAMES.size(), bone -> bone.equals(BONE) ? null : parts.matrix(root, bone), UnaryOperator.identity(), PIXEL);

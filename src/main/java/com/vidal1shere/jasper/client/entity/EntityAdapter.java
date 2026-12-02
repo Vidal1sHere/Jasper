@@ -1,6 +1,7 @@
 package com.vidal1shere.jasper.client.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.vidal1shere.jasper.client.animation.pose.RestPose;
 import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.client.animation.BlendMode;
 import com.vidal1shere.jasper.client.animation.JasperAnimation;
@@ -34,7 +35,7 @@ public final class EntityAdapter {
         double now = entity.level().getGameTime() + partialTick;
         drive(entity, data, now);
         frames.evaluate(entity, AnimationTarget.MODEL, InteractionHand.MAIN_HAND, partialTick, null);
-        frames.apply(model.attachments()::bone, Set.of());
+        frames.apply(model.attachments()::bone, RestPose.INITIAL, Set.of());
         look(frames, model.head(), netHeadYaw, headPitch);
     }
 

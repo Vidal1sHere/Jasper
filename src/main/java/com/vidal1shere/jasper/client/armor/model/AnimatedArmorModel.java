@@ -10,6 +10,7 @@ import com.vidal1shere.jasper.client.attachment.ModelAttachmentRenderer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.renderer.RenderType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -17,6 +18,7 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,8 @@ public class AnimatedArmorModel extends Model {
 
     private final PartLookup parts;
     private final Map<String, ModelPart> bones = new LinkedHashMap<>();
+    // The pose follow gave each armor bone this draw; the baked initial pose stays the one of the model file
+    private final Map<String, PartPose> followed = new HashMap<>();
     private final List<JasperModelAttachment> attachments = new ArrayList<>();
 
     public AnimatedArmorModel(ModelPart root, String name) {
@@ -61,7 +65,7 @@ public class AnimatedArmorModel extends Model {
         ModelAttachmentRenderer.add(attachments, attachment, parts.owner());
     }
 
-    // Each armor bone takes the pose of its humanoid part as its rest pose, so replace animations play on top of the body
+    // Each armor bone takes the pose of its humanoid part
     public void follow(HumanoidModel<?> body, Set<String> shown) {
         for (Map.Entry<String, ModelPart> entry : bones.entrySet()) {
             ModelPart part = ArmorBones.part(body, entry.getKey());
@@ -71,7 +75,7 @@ public class AnimatedArmorModel extends Model {
             if (body.young) {
                 baby(bone, body, entry.getKey().equals(ArmorBones.HEAD));
             }
-            bone.setInitialPose(bone.storePose());
+            followed.put(entry.getKey(), bone.storePose());
         }
     }
 
@@ -81,8 +85,14 @@ public class AnimatedArmorModel extends Model {
             ModelPart bone = entry.getValue();
             bone.copyFrom(part);
             bone.visible = entry.getKey().equals(arm);
-            bone.setInitialPose(bone.storePose());
+            followed.put(entry.getKey(), bone.storePose());
         }
+    }
+
+    // An armor bone rests where follow placed it, so replace animations play on top of the body
+    public PartPose rest(String bone, ModelPart part) {
+        PartPose pose = bones.get(bone) == part ? followed.get(bone) : null;
+        return pose != null ? pose : part.getInitialPose();
     }
 
     // The scale and offset AgeableListModel.renderToBuffer gives the head or the body parts of a young model, folded into the bone
