@@ -39,20 +39,32 @@ public final class ServerAnimations {
     }
 
     public static void stop(LivingEntity entity, Layer layer, AnimationTarget target) {
-        stop(entity, layer, target, null);
+        PlayingAnimation playing = playing(entity, new LayerKey(target, layer));
+        if (playing != null) {
+            end(entity, playing);
+        }
     }
 
     // Only stops it if the animation that started at that tick is still the one playing
-    public static void stop(LivingEntity entity, Layer layer, AnimationTarget target, @Nullable Long startTick) {
-        LayerKey key = new LayerKey(target, layer);
+    public static void stop(LivingEntity entity, Layer layer, AnimationTarget target, long startTick) {
+        PlayingAnimation playing = playing(entity, new LayerKey(target, layer));
+        if (playing != null && playing.startTick() == startTick) {
+            end(entity, playing);
+        }
+    }
+
+    @Nullable
+    private static PlayingAnimation playing(LivingEntity entity, LayerKey key) {
         AnimationData tracks = entity.getExistingDataOrNull(JasperAttachments.ANIMATIONS);
-        PlayingAnimation playing = tracks == null ? null : tracks.playing().get(key);
-        if (playing == null || startTick != null && playing.startTick() != startTick) {
-            return;
-        }
+        return tracks == null ? null : tracks.playing().get(key);
+    }
+
+    private static void end(LivingEntity entity, PlayingAnimation playing) {
+        LayerKey key = playing.key();
         if (entity.hasData(JasperAttachments.SAVED_ANIMATIONS)) {
-            entity.setData(JasperAttachments.SAVED_ANIMATIONS, entity.getData(JasperAttachments.SAVED_ANIMATIONS).without(target, layer.id()));
+            entity.setData(JasperAttachments.SAVED_ANIMATIONS, entity.getData(JasperAttachments.SAVED_ANIMATIONS).without(key.target(), key.layer().id()));
         }
+        AnimationData tracks = entity.getData(JasperAttachments.ANIMATIONS);
         tracks.playing().remove(key);
         JasperNetwork.sendStop(entity, playing);
         if (tracks.playing().isEmpty()) {
