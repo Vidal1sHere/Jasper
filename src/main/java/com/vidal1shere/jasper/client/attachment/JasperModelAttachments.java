@@ -28,7 +28,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-// The kinds the "type" of a JSON attachment names; filled in the client mod constructor, before the first resource load
+// The kinds the "type" of a JSON attachment names; the built-in ones register when the class first loads, mods register theirs in the client mod constructor, before the first resource load
 @OnlyIn(Dist.CLIENT)
 public final class JasperModelAttachments {
     private static final Map<ResourceLocation, MapCodec<? extends JasperModelAttachment>> TYPES = new ConcurrentHashMap<>();

@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Filled in the client mod constructor, before the first resource load reads the animation files
+// The built-in types register when the class first loads; mods register theirs in the client mod constructor, before the first resource load reads the animation files
 @OnlyIn(Dist.CLIENT)
 public final class JasperEffects {
     private static final Map<ResourceLocation, MapCodec<? extends AnimationEffect>> TYPES = new ConcurrentHashMap<>();
