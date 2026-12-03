@@ -6,6 +6,7 @@ import com.vidal1shere.jasper.layer.JasperLayers;
 import com.vidal1shere.jasper.layer.Layer;
 import com.vidal1shere.jasper.layer.PlayOptions;
 import com.vidal1shere.jasper.network.packet.AnimationPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -33,11 +34,15 @@ public final class JasperNetwork {
     }
 
     public static void sendStop(Entity entity, PlayingAnimation playing) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new AnimationPayload(entity.getId(), playing.key().target(), playing.key().layer().id(), Optional.empty(), entity.level().getGameTime(), PlayOptions.DEFAULT.withHand(playing.options().hand())));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, payload(entity, playing, Optional.empty(), entity.level().getGameTime(), PlayOptions.DEFAULT.withHand(playing.options().hand())));
     }
 
     private static AnimationPayload payload(Entity entity, PlayingAnimation playing) {
-        return new AnimationPayload(entity.getId(), playing.key().target(), playing.key().layer().id(), Optional.of(playing.animation()), playing.startTick(), playing.options());
+        return payload(entity, playing, Optional.of(playing.animation()), playing.startTick(), playing.options());
+    }
+
+    private static AnimationPayload payload(Entity entity, PlayingAnimation playing, Optional<ResourceLocation> animation, long startTick, PlayOptions options) {
+        return new AnimationPayload(entity.getId(), playing.key().target(), playing.key().layer().id(), animation, startTick, options);
     }
 
     private static void handleAnimation(AnimationPayload payload, IPayloadContext context) {
