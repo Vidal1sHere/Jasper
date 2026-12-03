@@ -61,8 +61,7 @@ public abstract class JasperModelAttachment {
     public abstract void render(AttachmentContext context, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay);
 
     protected boolean hasFoil(AttachmentContext context) {
-        // Worn: a holder without a hand, since an item on the ground has neither
-        if (context.holder() != null && context.hand() == null && context.stack().getItem() instanceof AnimatedArmor armor) {
+        if (context.owner() == AttachmentContext.Owner.ARMOR && context.stack().getItem() instanceof AnimatedArmor armor) {
             return armor.hasArmorAttachmentFoil(context.stack(), name());
         }
         return context.stack().getItem() instanceof AnimatedItem item ? item.hasAttachmentFoil(context.stack(), name()) : context.stack().hasFoil();

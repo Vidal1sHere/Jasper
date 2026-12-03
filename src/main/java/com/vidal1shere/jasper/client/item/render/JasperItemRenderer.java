@@ -97,7 +97,7 @@ public final class JasperItemRenderer {
         if (holder != null && holderHand != null) {
             ItemAdapter.applyParts(holder, holderHand, model.parts(), attachments::bone, displayContext.firstPerson(), poseStack, partialTick);
         }
-        AttachmentContext context = new AttachmentContext(stack, holder, holderHand, displayContext, partialTick);
+        AttachmentContext context = AttachmentContext.item(stack, holder, holderHand, displayContext, partialTick);
         if (holder != null && holderHand != null && Afterimages.wants(holder, AnimationTarget.of(holderHand), displayContext.firstPerson())) {
             Afterimages.captureItem(holder, AnimationTarget.of(holderHand), displayContext.firstPerson(), model, poseStack, packedLight, texture, attachments.draws(context, poseStack, packedLight, packedOverlay));
         }
