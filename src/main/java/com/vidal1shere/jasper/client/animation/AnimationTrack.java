@@ -112,9 +112,11 @@ public final class AnimationTrack {
         this.loader = loader;
         fades.add(new Fade(Entry.none(0.0), 0.0, 0.0F, 0.0));
     }
-
-    // The fade lasts the blend ticks of the animation coming in, or of the one leaving when nothing comes in
+    
     public void push(Entry entry, double start, double seen) {
+        if (fades.size() > 1 && fades.getLast().start >= start) {
+            fades.removeLast();
+        }
         JasperAnimation incoming = entry.id() == null ? null : loader.get(entry.id());
         JasperAnimation leaving = animation(fades.size() - 1);
         float ticks = incoming != null ? incoming.blendTicks() : leaving != null ? leaving.blendTicks() : 0.0F;

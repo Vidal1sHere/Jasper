@@ -32,27 +32,29 @@ public final class PartPoses {
         part.zScale = pose.scale.z;
     }
 
+    // Replace drops the whole current pose of the bone, its unanimated channels included, and starts from the rest pose; additive starts from the current one
     public static void resolve(BonePose current, PartPose initial, BonePose pose, BlendMode mode, BonePose out) {
-        out.set(current);
-        boolean replace = mode == BlendMode.REPLACE;
+        if (mode == BlendMode.REPLACE) {
+            out.position.set(initial.x, initial.y, initial.z);
+            out.rotation.set(initial.xRot, initial.yRot, initial.zRot);
+            out.scale.set(1.0F, 1.0F, 1.0F);
+            out.hasPosition = false;
+            out.hasRotation = false;
+            out.hasScale = false;
+        } else {
+            out.set(current);
+        }
         if (pose.hasPosition) {
-            if (replace) {
-                out.position.set(initial.x, initial.y, initial.z);
-            }
             out.position.add(pose.position);
+            out.hasPosition = true;
         }
         if (pose.hasRotation) {
-            if (replace) {
-                out.rotation.set(initial.xRot, initial.yRot, initial.zRot);
-            }
             out.rotation.add(pose.rotation);
+            out.hasRotation = true;
         }
         if (pose.hasScale) {
-            if (replace) {
-                out.scale.set(pose.scale);
-            } else {
-                out.scale.mul(pose.scale);
-            }
+            out.scale.mul(pose.scale);
+            out.hasScale = true;
         }
     }
 
