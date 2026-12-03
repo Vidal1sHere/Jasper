@@ -89,6 +89,12 @@ public final class LayerState {
         return played != null;
     }
 
+    // Some animation still shows, a play, a driven one or one fading out
+    public boolean isShown(double now) {
+        advance(now);
+        return track.isActive(now);
+    }
+
     public AnimationTrack track() {
         return track;
     }

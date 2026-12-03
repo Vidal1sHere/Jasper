@@ -21,7 +21,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -56,7 +55,8 @@ public final class ItemAdapter {
         if (data == null || isSuppressed(entity)) {
             return false;
         }
-        return isActive(data.existing(AnimationTarget.of(hand), layer), ClientView.now(entity.level(), partialTick));
+        LayerState track = data.existing(AnimationTarget.of(hand), layer);
+        return track != null && track.isShown(ClientView.now(entity.level(), partialTick));
     }
 
     public static void apply(LivingEntity entity, InteractionHand hand, PoseStack poseStack, float partialTick) {
@@ -87,14 +87,6 @@ public final class ItemAdapter {
         }
         // From the display context, since the camera is wrong for the player drawn in the inventory screen
         return FRAMES.evaluate(entity, AnimationTarget.of(hand), hand, partialTick, (context, holder, layerHand, tick) -> context.set(MolangQuery.IS_FIRST_PERSON, firstPersonView));
-    }
-
-    private static boolean isActive(@Nullable LayerState track, double now) {
-        if (track == null) {
-            return false;
-        }
-        track.advance(now);
-        return track.track().isActive(now);
     }
 
     // Each layer starts from what the layers below left, like the parts; its fades then blend
