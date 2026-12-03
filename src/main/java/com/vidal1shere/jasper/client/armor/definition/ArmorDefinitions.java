@@ -26,14 +26,13 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Jasper.MOD_ID, value = Dist.CLIENT)
 public final class ArmorDefinitions extends SimpleJsonResourceReloadListener {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String DIRECTORY = "jasper/armor";
-    private static final Set<String> FIELDS = ArmorDefinition.CODEC.keys(JsonOps.INSTANCE).map(JsonElement::getAsString).collect(Collectors.toSet());
+    private static final Set<String> FIELDS = JsonFields.keys(ArmorDefinition.CODEC);
 
     public static final ArmorDefinitions INSTANCE = new ArmorDefinitions();
 

@@ -109,7 +109,7 @@ public final class JasperItemRenderer {
 
     private static Optional<AnimatedItemModel> bake(ModelLayerLocation layer) {
         try {
-            return Optional.of(JasperItemModels.create(layer, Minecraft.getInstance().getEntityModels().bakeLayer(layer)));
+            return Optional.of(JasperItemModels.FACTORIES.create(layer, Minecraft.getInstance().getEntityModels().bakeLayer(layer)));
         } catch (IllegalArgumentException exception) {
             LOGGER.error("Item model layer {} is not registered, the items using it render nothing", layer);
             return Optional.empty();

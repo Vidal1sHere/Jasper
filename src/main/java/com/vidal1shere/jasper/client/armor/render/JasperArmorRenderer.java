@@ -155,7 +155,7 @@ public final class JasperArmorRenderer {
 
     private static Optional<AnimatedArmorModel> bake(ModelLayerLocation layer) {
         try {
-            return Optional.of(JasperArmorModels.create(layer, Minecraft.getInstance().getEntityModels().bakeLayer(layer)));
+            return Optional.of(JasperArmorModels.FACTORIES.create(layer, Minecraft.getInstance().getEntityModels().bakeLayer(layer)));
         } catch (IllegalArgumentException exception) {
             LOGGER.error("Armor model layer {} is not registered, the armor using it renders nothing", layer);
             return Optional.empty();

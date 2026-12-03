@@ -3,16 +3,11 @@ package com.vidal1shere.jasper.client.loading;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.mojang.serialization.JsonOps;
-import com.mojang.serialization.MapCodec;
-import com.vidal1shere.jasper.Jasper;
 import com.vidal1shere.jasper.client.effect.AnimationEffect;
 import com.vidal1shere.jasper.client.effect.JasperEffects;
 import com.vidal1shere.jasper.client.effect.timeline.EffectEntry;
 import com.vidal1shere.jasper.client.effect.timeline.EffectTimeline;
 import com.vidal1shere.jasper.client.effect.timeline.Until;
-import com.vidal1shere.jasper.util.JsonFields;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -20,7 +15,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -64,17 +58,7 @@ public final class EffectJson {
     }
 
     private static EffectEntry entry(JsonObject json, String field, float time, float length, @Nullable Set<String> locators, @Nullable Set<String> bones) {
-        String typeName = GsonHelper.getAsString(json, "type");
-        ResourceLocation type = typeName.indexOf(':') < 0 ? ResourceLocation.tryBuild(Jasper.MOD_ID, typeName) : ResourceLocation.tryParse(typeName);
-        MapCodec<? extends AnimationEffect> codec = type == null ? null : JasperEffects.get(type);
-        if (codec == null) {
-            throw new JsonParseException(field + ".type: unknown effect type '" + typeName + "', expected one of " + JasperEffects.ids());
-        }
-        Set<String> allowed = new HashSet<>(COMMON_FIELDS);
-        codec.keys(JsonOps.INSTANCE).forEach(key -> allowed.add(key.getAsString()));
-        JsonFields.check(json, allowed, field);
-        AnimationEffect effect = codec.decode(JsonOps.INSTANCE, JsonOps.INSTANCE.getMap(json).getOrThrow())
-                .getOrThrow(message -> new JsonParseException(field + ": " + message));
+        AnimationEffect effect = JasperEffects.TYPES.decode(json, field, null, COMMON_FIELDS);
         String locator = json.has("locator") ? GsonHelper.getAsString(json, "locator") : null;
         if (locators != null) {
             if (locator != null) {
