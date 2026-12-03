@@ -15,6 +15,7 @@ import com.vidal1shere.jasper.client.attachment.ModelAttachmentRenderer;
 import com.vidal1shere.jasper.client.effect.builtin.afterimage.Afterimages;
 import com.vidal1shere.jasper.item.AnimatedArmor;
 import com.vidal1shere.jasper.layer.AnimationTarget;
+import com.vidal1shere.jasper.util.ClientView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
@@ -76,7 +77,7 @@ public final class JasperArmorRenderer {
 
     // The arm bone of the worn chestplate, on the arm part the first person hand just drew (posed by the hand renderer)
     public static void renderArm(LivingEntity wearer, HumanoidArm arm, ModelPart armPart, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        float partialTick = ClientView.partialTick(wearer);
         ItemStack stack = wearer.getItemBySlot(EquipmentSlot.CHEST);
         ArmorDefinition definition = definition(wearer, stack, EquipmentSlot.CHEST);
         String bone = arm == HumanoidArm.RIGHT ? ArmorBones.RIGHT_ARM : ArmorBones.LEFT_ARM;

@@ -13,6 +13,7 @@ import com.vidal1shere.jasper.client.attachment.AttachmentContext;
 import com.vidal1shere.jasper.client.attachment.ModelAttachmentRenderer;
 import com.vidal1shere.jasper.item.AnimatedItem;
 import com.vidal1shere.jasper.layer.AnimationTarget;
+import com.vidal1shere.jasper.util.ClientView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -92,7 +93,7 @@ public final class JasperItemRenderer {
         model.parts().root().getAllParts().forEach(ModelPart::resetPose);
         ModelAttachmentRenderer attachments = baked.attachments(model);
         attachments.resetPoses();
-        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        float partialTick = holder != null ? ClientView.partialTick(holder) : ClientView.partialTick();
         if (holder != null && holderHand != null) {
             ItemAdapter.applyParts(holder, holderHand, model.parts(), attachments::bone, displayContext.firstPerson(), poseStack, partialTick);
         }

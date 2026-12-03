@@ -13,6 +13,7 @@ import com.vidal1shere.jasper.client.molang.QuerySource;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.JasperLayers;
 import com.vidal1shere.jasper.layer.Layer;
+import com.vidal1shere.jasper.util.ClientView;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -53,7 +54,7 @@ public final class LayerFrames {
         if (data == null) {
             return 0;
         }
-        double now = entity.level().getGameTime() + partialTick;
+        double now = ClientView.now(entity.level(), partialTick);
         InteractionHand filled = null;
         for (Layer layer : JasperLayers.sorted()) {
             LayerState track = data.existing(target, layer);

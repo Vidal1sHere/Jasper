@@ -13,6 +13,7 @@ import com.vidal1shere.jasper.client.data.LayerState;
 import com.vidal1shere.jasper.client.molang.MolangQuery;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.Layer;
+import com.vidal1shere.jasper.util.ClientView;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -51,7 +52,7 @@ public final class ItemAdapter {
         if (data == null || isSuppressed(entity)) {
             return false;
         }
-        return isActive(data.existing(AnimationTarget.of(hand), layer), entity.level().getGameTime() + partialTick);
+        return isActive(data.existing(AnimationTarget.of(hand), layer), ClientView.now(entity.level(), partialTick));
     }
 
     public static void apply(LivingEntity entity, InteractionHand hand, PoseStack poseStack, float partialTick) {

@@ -59,7 +59,7 @@ public final class Trails {
             return;
         }
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        double now = level.getGameTime() + partialTick;
+        double now = ClientView.now(level, partialTick);
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
             long frame = LocatorCapture.renderFrame();
             for (PlayingTrail trail : ACTIVE) {
@@ -81,7 +81,7 @@ public final class Trails {
         if (ACTIVE.isEmpty() || level == null) {
             return;
         }
-        double now = level.getGameTime() + partialTick;
+        double now = ClientView.now(level, partialTick);
         long frame = LocatorCapture.renderFrame();
         for (PlayingTrail trail : ACTIVE) {
             if (trail.hand()) {

@@ -3,6 +3,7 @@ package com.vidal1shere.jasper.client.effect.builtin.screen.shake;
 import com.vidal1shere.jasper.Jasper;
 import com.vidal1shere.jasper.client.JasperClientConfig;
 import com.vidal1shere.jasper.client.effect.builtin.screen.ScreenFade;
+import com.vidal1shere.jasper.util.ClientView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -37,7 +38,7 @@ public final class CameraShakes {
             ACTIVE.clear();
             return;
         }
-        double now = minecraft.level.getGameTime() + event.getPartialTick();
+        double now = ClientView.now(minecraft.level, event.getPartialTick());
         float scale = minecraft.options.screenEffectScale().get().floatValue();
         float pitch = 0.0F;
         float yaw = 0.0F;

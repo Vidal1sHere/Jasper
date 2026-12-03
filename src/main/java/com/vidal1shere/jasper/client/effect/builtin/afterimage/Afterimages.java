@@ -77,7 +77,7 @@ public final class Afterimages {
         if (ACTIVE.isEmpty() || !hand && !LocatorCapture.inLevel()) {
             return false;
         }
-        double now = entity.level().getGameTime() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        double now = ClientView.now(entity.level(), ClientView.partialTick(entity));
         for (PlayingAfterimage afterimage : ACTIVE) {
             if (matches(afterimage, entity, target, hand) && afterimage.due(now)) {
                 return true;
@@ -144,7 +144,7 @@ public final class Afterimages {
     }
 
     private static void capture(LivingEntity entity, AnimationTarget target, boolean hand, int packedLight, ResourceLocation texture, List<AttachmentDraw> attachments, Consumer<AfterimageEffect> record) {
-        double now = entity.level().getGameTime() + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        double now = ClientView.now(entity.level(), ClientView.partialTick(entity));
         Vec3 camera = ClientView.camera();
         for (PlayingAfterimage afterimage : ACTIVE) {
             if (!matches(afterimage, entity, target, hand) || !afterimage.due(now)) {
@@ -228,7 +228,7 @@ public final class Afterimages {
         if (COPIES.isEmpty()) {
             return;
         }
-        double now = level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        double now = ClientView.now(level, event.getPartialTick().getGameTimeDeltaPartialTick(false));
         COPIES.removeIf(copy -> {
             if (now - copy.born >= copy.owner.lifetime()) {
                 copy.owner.copies--;
@@ -242,7 +242,7 @@ public final class Afterimages {
     public static void onHandsRendered(float partialTick) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != null && !COPIES.isEmpty()) {
-            render(level.getGameTime() + partialTick, true);
+            render(ClientView.now(level, partialTick), true);
         }
     }
 
