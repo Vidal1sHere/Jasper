@@ -99,8 +99,8 @@ public final class ClientEffects {
     // The one way an effect starts, from a keyframe (key and the fade that fired it) or from outside
     @Nullable
     private static EffectHandle play(Entity entity, AnimationTarget target, InteractionHand hand, EffectEntry effect, float at, @Nullable LayerKey key, @Nullable AnimationTrack.Fade fade,
-                                     float until, Supplier<Vec3> position, @Nullable QuerySource queries) {
-        EffectContext context = new EffectContext(entity, target, effect.locator(), effect.follow(), effect.persist(), !Float.isNaN(effect.until()), position, fade,
+                                     Until until, Supplier<Vec3> position, @Nullable QuerySource queries) {
+        EffectContext context = new EffectContext(entity, target, effect.locator(), effect.follow(), effect.persist(), effect.until().bound(), position, fade,
                 molang(entity, hand, at, queries));
         PlayingEffect instance = effect.effect().start(context);
         if (instance == null) {
@@ -148,7 +148,7 @@ public final class ClientEffects {
         boolean firstPerson = entity == Minecraft.getInstance().player && ClientView.isFirstPerson(entity);
         animation.effects().fire(from, to, animation.length(), fade.entry().cycles(animation), (effect, at) -> {
             if (visible(firstPerson, key.target(), effect)) {
-                float until = Float.isNaN(effect.until()) || Float.isInfinite(effect.until()) ? effect.until() : at - effect.time() + effect.until();
+                Until until = effect.until().shifted(at - effect.time());
                 PendingEffect pending = new PendingEffect(key, fade, hand, effect, at, until, locatedOnly(firstPerson, key.target(), effect), now);
                 if (!settle(entity, pending, now)) {
                     entity.getData(ClientAttachments.EFFECTS).pending().add(pending);

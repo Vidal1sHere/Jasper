@@ -10,6 +10,7 @@ import com.vidal1shere.jasper.client.effect.AnimationEffect;
 import com.vidal1shere.jasper.client.effect.JasperEffects;
 import com.vidal1shere.jasper.client.effect.timeline.EffectEntry;
 import com.vidal1shere.jasper.client.effect.timeline.EffectTimeline;
+import com.vidal1shere.jasper.client.effect.timeline.Until;
 import com.vidal1shere.jasper.util.JsonFields;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
@@ -97,13 +98,13 @@ public final class EffectJson {
         }
     }
 
-    private static float until(JsonObject json, String field, float time, float length) {
+    private static Until until(JsonObject json, String field, float time, float length) {
         if (!json.has("until")) {
-            return EffectEntry.NO_UNTIL;
+            return Until.NONE;
         }
         JsonElement until = json.get("until");
         if (until.isJsonPrimitive() && until.getAsJsonPrimitive().isString() && "end".equals(until.getAsString())) {
-            return EffectEntry.UNTIL_END;
+            return Until.END;
         }
         if (!until.isJsonPrimitive() || !until.getAsJsonPrimitive().isNumber()) {
             throw new JsonParseException(field + ".until: expected a time or \"end\", got " + until);
@@ -112,6 +113,6 @@ public final class EffectJson {
         if (at <= time || at > length) {
             throw new JsonParseException(field + ".until: must be after the effect time " + time + " and at most the animation length " + length);
         }
-        return at;
+        return Until.at(at);
     }
 }

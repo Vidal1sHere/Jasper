@@ -6,6 +6,7 @@ import com.vidal1shere.jasper.client.animation.locator.Locator;
 import com.vidal1shere.jasper.client.effect.AnimationEffect;
 import com.vidal1shere.jasper.client.effect.timeline.EffectEntry;
 import com.vidal1shere.jasper.client.effect.timeline.EffectTimeline;
+import com.vidal1shere.jasper.client.effect.timeline.Until;
 import com.vidal1shere.jasper.client.molang.MolangValue;
 import com.vidal1shere.jasper.util.ParentChains;
 import net.minecraft.client.model.geom.PartPose;
@@ -150,11 +151,10 @@ public record JasperAnimation(float length, LoopType loop, float blendTicks, Bon
         }
 
         public Builder effect(float time, AnimationEffect effect) {
-            return effect(time, effect, null, false, EffectEntry.NO_UNTIL, true);
+            return effect(time, effect, null, false, Until.NONE, true);
         }
 
-        // until is a later time of the animation, EffectEntry.UNTIL_END or EffectEntry.NO_UNTIL
-        public Builder effect(float time, AnimationEffect effect, @Nullable String locator, boolean follow, float until, boolean persist) {
+        public Builder effect(float time, AnimationEffect effect, @Nullable String locator, boolean follow, Until until, boolean persist) {
             effects.add(new EffectEntry(time, effect, locator, follow, until, persist));
             return this;
         }
@@ -166,8 +166,8 @@ public record JasperAnimation(float length, LoopType loop, float blendTicks, Bon
                 if (entry.time() < 0.0F || entry.time() > length) {
                     throw new IllegalArgumentException("Effect at " + entry.time() + " is outside the animation length " + length);
                 }
-                if (!Float.isNaN(entry.until()) && !Float.isInfinite(entry.until()) && (entry.until() <= entry.time() || entry.until() > length)) {
-                    throw new IllegalArgumentException("Effect at " + entry.time() + " has an until of " + entry.until() + ", which must be after it and at most " + length);
+                if (entry.until() instanceof Until.At until && (until.time() <= entry.time() || until.time() > length)) {
+                    throw new IllegalArgumentException("Effect at " + entry.time() + " has an until of " + until.time() + ", which must be after it and at most " + length);
                 }
             }
             String cycle = ParentChains.loop(locators.keySet(), name -> Locator.parent(locators, name));

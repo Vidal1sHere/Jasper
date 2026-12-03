@@ -21,12 +21,12 @@ public final class EffectHandle {
     private final AnimationTrack.Fade fade;
     private final long start;
     // Elapsed seconds of the fade entry, or seconds since the start without one
-    private final float until;
+    private final Until until;
     private final boolean persist;
     private boolean released;
     private boolean ended;
 
-    EffectHandle(PlayingEffect instance, EffectContext context, @Nullable LayerKey key, @Nullable AnimationTrack.Fade fade, long start, float until, boolean persist) {
+    EffectHandle(PlayingEffect instance, EffectContext context, @Nullable LayerKey key, @Nullable AnimationTrack.Fade fade, long start, Until until, boolean persist) {
         this.instance = instance;
         this.context = context;
         this.key = key;
@@ -69,7 +69,7 @@ public final class EffectHandle {
                 if (ended) {
                     return false;
                 }
-            } else if (!Float.isNaN(until) && !Float.isInfinite(until) && until <= elapsed(now)) {
+            } else if (until.reached(elapsed(now))) {
                 discard();
                 return false;
             }
