@@ -5,7 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.vidal1shere.jasper.Jasper;
-import com.vidal1shere.jasper.client.armor.render.JasperArmorRenderer;
+import com.vidal1shere.jasper.client.armor.render.JasperArmorRenderers;
 import com.vidal1shere.jasper.client.attachment.AttachmentContext;
 import com.vidal1shere.jasper.client.attachment.AttachmentPlacement;
 import com.vidal1shere.jasper.client.attachment.JasperModelAttachment;
@@ -81,14 +81,14 @@ public class PlayerArmAttachment extends JasperModelAttachment {
         boolean left = arm == HumanoidArm.LEFT;
         ModelPart armPart = mesh.getChild(left ? PartNames.LEFT_ARM : PartNames.RIGHT_ARM);
         ModelPart sleevePart = mesh.getChild(left ? "left_sleeve" : "right_sleeve");
-        sleevePart.visible = player == null || player.isModelPartShown(left ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE) && !(armor && JasperArmorRenderer.coversSleeve(player, arm));
+        sleevePart.visible = player == null || player.isModelPartShown(left ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE) && !(armor && JasperArmorRenderers.coversSleeve(player, arm));
         poseStack.pushPose();
         // Back to model space, Y down, where the arm hangs from its shoulder pivot
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         armPart.render(poseStack, buffer.getBuffer(RenderType.entitySolid(texture)), packedLight, OverlayTexture.NO_OVERLAY);
         sleevePart.render(poseStack, buffer.getBuffer(RenderType.entityTranslucent(texture)), packedLight, OverlayTexture.NO_OVERLAY);
         if (armor && player != null) {
-            JasperArmorRenderer.renderArm(player, arm, armPart, poseStack, buffer, packedLight);
+            JasperArmorRenderers.renderArm(player, arm, armPart, poseStack, buffer, packedLight);
         }
         poseStack.popPose();
     }

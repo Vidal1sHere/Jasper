@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.vidal1shere.jasper.client.item.model.JasperItemModel;
-import com.vidal1shere.jasper.client.item.render.JasperItemRenderer;
+import com.vidal1shere.jasper.client.item.render.JasperItemRenderers;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -57,7 +57,7 @@ public abstract class ItemRendererMixin {
     private void jasper$renderAnimatedItem(BlockEntityWithoutLevelRenderer renderer, ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource buffer,
                                            int packedLight, int packedOverlay, Operation<Void> original, @Local(argsOnly = true) BakedModel model) {
         if (model instanceof JasperItemModel baked) {
-            JasperItemRenderer.render(baked, stack, displayContext, jasper$holder, jasper$hand, poseStack, buffer, packedLight, packedOverlay);
+            JasperItemRenderers.get(stack.getItem()).render(baked, stack, displayContext, jasper$holder, jasper$hand, poseStack, buffer, packedLight, packedOverlay);
         } else {
             original.call(renderer, stack, displayContext, poseStack, buffer, packedLight, packedOverlay);
         }

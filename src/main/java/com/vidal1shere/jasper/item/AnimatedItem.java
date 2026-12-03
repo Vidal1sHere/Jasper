@@ -9,16 +9,6 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 public interface AnimatedItem {
-    @Nullable
-    default ResourceLocation texture(ItemStack stack, @Nullable LivingEntity holder, @Nullable InteractionHand hand) {
-        return null;
-    }
-
-    @Nullable
-    default String modelLayer(ItemStack stack, @Nullable LivingEntity holder, @Nullable InteractionHand hand) {
-        return null;
-    }
-
     // Like AnimatedEntity: the server plays and syncs, on the client these do nothing
     default void setAnimation(LivingEntity holder, InteractionHand hand, ResourceLocation animation) {
         setAnimation(holder, hand, JasperLayers.BASE, animation);

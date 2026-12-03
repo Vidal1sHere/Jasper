@@ -1,7 +1,7 @@
 package com.vidal1shere.jasper.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.vidal1shere.jasper.client.armor.render.JasperArmorRenderer;
+import com.vidal1shere.jasper.client.armor.render.JasperArmorRenderers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -19,12 +19,12 @@ public abstract class PlayerRendererMixin {
 
     @Inject(method = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = SET_MODEL_PROPERTIES, shift = At.Shift.AFTER))
     private void jasper$hideSkinLayers(AbstractClientPlayer entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-        JasperArmorRenderer.hideSkinLayers(entity, ((PlayerRenderer) (Object) this).getModel());
+        JasperArmorRenderers.hideSkinLayers(entity, ((PlayerRenderer) (Object) this).getModel());
     }
 
     @Inject(method = "renderHand", at = @At(value = "INVOKE", target = SET_MODEL_PROPERTIES, shift = At.Shift.AFTER))
     private void jasper$hideSleeve(PoseStack poseStack, MultiBufferSource buffer, int combinedLight, AbstractClientPlayer player, ModelPart rendererArm, ModelPart rendererArmwear, CallbackInfo ci) {
-        if (JasperArmorRenderer.coversSleeve(player, jasper$arm(rendererArm))) {
+        if (JasperArmorRenderers.coversSleeve(player, jasper$arm(rendererArm))) {
             rendererArmwear.visible = false;
         }
     }
@@ -32,7 +32,7 @@ public abstract class PlayerRendererMixin {
     // The first person empty hand, after vanilla drew the arm and posed it
     @Inject(method = "renderHand", at = @At("RETURN"))
     private void jasper$renderArmorArm(PoseStack poseStack, MultiBufferSource buffer, int combinedLight, AbstractClientPlayer player, ModelPart rendererArm, ModelPart rendererArmwear, CallbackInfo ci) {
-        JasperArmorRenderer.renderArm(player, jasper$arm(rendererArm), rendererArm, poseStack, buffer, combinedLight);
+        JasperArmorRenderers.renderArm(player, jasper$arm(rendererArm), rendererArm, poseStack, buffer, combinedLight);
     }
 
     @Unique

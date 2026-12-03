@@ -19,11 +19,6 @@ public interface AnimatedArmor {
         return BuiltInRegistries.ITEM.getKey(stack.getItem());
     }
 
-    @Nullable
-    default ResourceLocation armorTexture(ItemStack stack, LivingEntity wearer, EquipmentSlot slot) {
-        return null;
-    }
-
     default boolean hasArmorAttachmentFoil(ItemStack stack, String attachment) {
         return stack.hasFoil();
     }
