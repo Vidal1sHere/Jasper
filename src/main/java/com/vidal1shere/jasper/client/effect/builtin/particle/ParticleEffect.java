@@ -50,8 +50,14 @@ public record ParticleEffect(ParticleOptions particle, EffectNumber count, Molan
     @Override
     @Nullable
     public PlayingEffect start(EffectContext context) {
-        PlayingParticles playing = new PlayingParticles(this, context);
-        return context.follow() || !context.persist() ? playing : null;
+        Burst burst = burst(context.molang());
+        if (!context.follow() && context.persist()) {
+            spawn(burst, context.position(), context.entity(), null);
+            return null;
+        }
+        PlayingParticles playing = new PlayingParticles(this, burst, context);
+        playing.spawn(context);
+        return playing;
     }
 
     Burst burst(MolangContext context) {

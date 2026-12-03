@@ -20,13 +20,16 @@ public final class PlayingParticles implements PlayingEffect {
     private final List<Particle> spawned;
     private int wait;
 
-    PlayingParticles(ParticleEffect effect, EffectContext context) {
+    PlayingParticles(ParticleEffect effect, ParticleEffect.Burst burst, EffectContext context) {
         this.effect = effect;
         this.follow = context.follow();
         this.spawned = context.persist() ? null : new ArrayList<>();
-        this.burst = effect.burst(context.molang());
+        this.burst = burst;
         this.interval = effect.interval().round(context.molang());
         this.wait = interval;
+    }
+
+    void spawn(EffectContext context) {
         effect.spawn(burst, context.position(), context.entity(), spawned);
     }
 
@@ -40,7 +43,7 @@ public final class PlayingParticles implements PlayingEffect {
         }
         if (--wait <= 0) {
             wait = interval;
-            effect.spawn(burst, context.position(), context.entity(), spawned);
+            spawn(context);
         }
         return true;
     }
