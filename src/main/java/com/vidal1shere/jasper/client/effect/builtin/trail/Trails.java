@@ -8,6 +8,7 @@ import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
 import com.vidal1shere.jasper.client.effect.EffectContext;
 import com.vidal1shere.jasper.client.effect.spec.Blend;
 import com.vidal1shere.jasper.client.effect.spec.Light;
+import com.vidal1shere.jasper.client.effect.timeline.ClientEffects;
 import com.vidal1shere.jasper.util.ClientView;
 import com.vidal1shere.jasper.util.EnumNames;
 import net.minecraft.Util;
@@ -25,7 +26,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -45,6 +45,10 @@ public final class Trails {
             "jasper_trail_" + EnumNames.name(blend) + "_" + texture.toDebugFileName(), blend, texture));
 
     private static final List<PlayingTrail> ACTIVE = new ArrayList<>();
+
+    static {
+        ClientEffects.clearOnLogout(ACTIVE::clear);
+    }
 
     static PlayingTrail start(TrailEffect effect, EffectContext context) {
         PlayingTrail trail = new PlayingTrail(effect, context);
@@ -89,11 +93,6 @@ public final class Trails {
             }
         }
         render(level, now, partialTick, true);
-    }
-
-    @SubscribeEvent
-    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        ACTIVE.clear();
     }
 
     private static void render(ClientLevel level, double now, float partialTick, boolean hands) {

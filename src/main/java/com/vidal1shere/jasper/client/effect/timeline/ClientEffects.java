@@ -33,6 +33,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 
 @OnlyIn(Dist.CLIENT)
@@ -40,6 +41,7 @@ import java.util.function.Supplier;
 public final class ClientEffects {
     // The effects that outlive their entity
     private static final List<EffectHandle> DETACHED = new ArrayList<>();
+    private static final List<Runnable> CLEARS = new CopyOnWriteArrayList<>();
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -88,6 +90,12 @@ public final class ClientEffects {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         DETACHED.forEach(EffectHandle::discard);
         DETACHED.clear();
+        CLEARS.forEach(Runnable::run);
+    }
+
+    // The effect managers keep state of the level they draw in, dropped when the client leaves it
+    public static void clearOnLogout(Runnable clear) {
+        CLEARS.add(clear);
     }
 
     // An entry of EffectJson.parseEntry started on an entity outside any animation; the position stands in without a captured locator, the queries add molang values of the caller

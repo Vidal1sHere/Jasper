@@ -10,6 +10,7 @@ import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.armor.ArmorBones;
 import com.vidal1shere.jasper.client.armor.model.AnimatedArmorModel;
 import com.vidal1shere.jasper.client.effect.EffectContext;
+import com.vidal1shere.jasper.client.effect.timeline.ClientEffects;
 import com.vidal1shere.jasper.client.effect.spec.Blend;
 import com.vidal1shere.jasper.client.effect.spec.Light;
 import com.vidal1shere.jasper.client.entity.AnimatedModel;
@@ -35,7 +36,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -60,6 +60,13 @@ public final class Afterimages {
     private static final VertexConsumer IGNORED = new Ignored();
     // Every render type records into the copy but the enchantment glint, which draws the same vertices a second time
     private static final MultiBufferSource RECORDING = type -> GLINTS.contains(type) ? IGNORED : RECORDER;
+
+    static {
+        ClientEffects.clearOnLogout(() -> {
+            ACTIVE.clear();
+            COPIES.clear();
+        });
+    }
 
     static PlayingAfterimage start(AfterimageEffect effect, EffectContext context) {
         PlayingAfterimage afterimage = new PlayingAfterimage(effect, context);
@@ -268,12 +275,6 @@ public final class Afterimages {
             }
             buffers.endBatch(batch.getKey());
         }
-    }
-
-    @SubscribeEvent
-    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        ACTIVE.clear();
-        COPIES.clear();
     }
 
     private static void draw(Copy copy, Mesh mesh, VertexConsumer consumer, Vec3 camera, int argb, float scale) {
