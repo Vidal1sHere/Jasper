@@ -13,8 +13,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,21 +57,6 @@ public abstract class AnimatedModel<T extends LivingEntity & AnimatedEntity> ext
 
     public PartLookup parts() {
         return parts;
-    }
-
-    @Nullable
-    public ModelPart part(String bone) {
-        return parts.part(bone);
-    }
-
-    @Nullable
-    public Matrix4f matrix(Matrix4fc base, String bone) {
-        return parts.matrix(base, bone);
-    }
-
-    @Nullable
-    public List<ModelPart> chain(String bone) {
-        return parts.chain(bone);
     }
 
     @Override

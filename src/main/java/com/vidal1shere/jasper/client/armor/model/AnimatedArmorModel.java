@@ -1,14 +1,9 @@
 package com.vidal1shere.jasper.client.armor.model;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.logging.LogUtils;
-import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.armor.ArmorBones;
-import com.vidal1shere.jasper.client.attachment.JasperModelAttachment;
-import com.vidal1shere.jasper.client.attachment.ModelAttachmentRenderer;
+import com.vidal1shere.jasper.client.attachment.AttachableModel;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.renderer.RenderType;
@@ -16,27 +11,22 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.slf4j.Logger;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 @OnlyIn(Dist.CLIENT)
-public class AnimatedArmorModel extends Model {
+public class AnimatedArmorModel extends AttachableModel {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private final PartLookup parts;
     private final Map<String, ModelPart> bones = new LinkedHashMap<>();
     // The pose follow gave each armor bone this draw; the baked initial pose stays the one of the model file
     private final Map<String, PartPose> followed = new HashMap<>();
-    private final List<JasperModelAttachment> attachments = new ArrayList<>();
 
     public AnimatedArmorModel(ModelPart root, String name) {
-        super(RenderType::armorCutoutNoCull);
-        this.parts = new PartLookup(root, name);
+        super(RenderType::armorCutoutNoCull, root, name);
         for (String bone : ArmorBones.ALL) {
             if (root.hasChild(bone)) {
                 bones.put(bone, root.getChild(bone));
@@ -47,22 +37,9 @@ public class AnimatedArmorModel extends Model {
         }
     }
 
-    public PartLookup parts() {
-        return parts;
-    }
-
     // The armor bones this model has, by name
     public Set<String> bones() {
         return Collections.unmodifiableSet(bones.keySet());
-    }
-
-    // Drawn with the attachments of the armor definition, which come first
-    public List<JasperModelAttachment> attachments() {
-        return Collections.unmodifiableList(attachments);
-    }
-
-    protected void attach(JasperModelAttachment attachment) {
-        ModelAttachmentRenderer.add(attachments, attachment, parts.owner());
     }
 
     // Each armor bone takes the pose of its humanoid part
@@ -104,10 +81,5 @@ public class AnimatedArmorModel extends Model {
         bone.xScale *= scale;
         bone.yScale *= scale;
         bone.zScale *= scale;
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        parts.root().render(poseStack, buffer, packedLight, packedOverlay, color);
     }
 }
