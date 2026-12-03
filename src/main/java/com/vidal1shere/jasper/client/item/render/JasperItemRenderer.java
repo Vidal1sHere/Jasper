@@ -43,12 +43,6 @@ public final class JasperItemRenderer {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<ModelLayerLocation, Optional<AnimatedItemModel>> MODELS = new HashMap<>();
 
-    // renderByItem gets no entity, so the hand renderers set it
-    @Nullable
-    private static LivingEntity holder;
-    @Nullable
-    private static InteractionHand holderHand;
-
     @SubscribeEvent
     public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> {
@@ -56,18 +50,9 @@ public final class JasperItemRenderer {
         });
     }
 
-    public static void setHolder(LivingEntity entity, InteractionHand hand) {
-        holder = entity;
-        holderHand = hand;
-    }
-
-    public static void clearHolder() {
-        holder = null;
-        holderHand = null;
-    }
-
-    // The baked model is the one ItemRenderer.render resolved for this display context
-    public static void render(JasperItemModel baked, ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
+    // The baked model is the one ItemRenderer.render resolved for this display context; the holder and hand are set for an item drawn in a hand
+    public static void render(JasperItemModel baked, ItemStack stack, ItemDisplayContext displayContext, @Nullable LivingEntity holder, @Nullable InteractionHand holderHand,
+                              PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
         ModelLayerLocation layer = baked.model();
         if (stack.getItem() instanceof AnimatedItem item) {
             String override = item.modelLayer(stack, holder, holderHand);
