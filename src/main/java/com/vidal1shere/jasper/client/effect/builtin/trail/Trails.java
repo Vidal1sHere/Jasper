@@ -1,49 +1,35 @@
 package com.vidal1shere.jasper.client.effect.builtin.trail;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.vidal1shere.jasper.Jasper;
 import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
 import com.vidal1shere.jasper.client.effect.EffectContext;
-import com.vidal1shere.jasper.client.effect.spec.Blend;
 import com.vidal1shere.jasper.client.effect.spec.Light;
 import com.vidal1shere.jasper.client.effect.timeline.ClientEffects;
 import com.vidal1shere.jasper.util.ClientView;
-import com.vidal1shere.jasper.util.EnumNames;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiFunction;
 
 // Hand trails record and draw at the end of the hand pass, where their locators of this frame and the hand projection exist
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Jasper.MOD_ID, value = Dist.CLIENT)
 public final class Trails {
-    private static final RenderType ADDITIVE = renderType("jasper_trail_additive", Blend.ADDITIVE, null);
-    private static final RenderType TRANSLUCENT = renderType("jasper_trail_translucent", Blend.TRANSLUCENT, null);
-    private static final BiFunction<ResourceLocation, Blend, RenderType> TEXTURED = Util.memoize((texture, blend) -> renderType(
-            "jasper_trail_" + EnumNames.name(blend) + "_" + texture.toDebugFileName(), blend, texture));
-
     private static final List<PlayingTrail> ACTIVE = new ArrayList<>();
 
     static {
@@ -109,7 +95,7 @@ public final class Trails {
         Vec3 camera = ClientView.camera();
         for (Map.Entry<RenderType, List<PlayingTrail>> batch : batches.entrySet()) {
             VertexConsumer consumer = buffers.getBuffer(batch.getKey());
-            boolean textured = batch.getKey() != ADDITIVE && batch.getKey() != TRANSLUCENT;
+            boolean textured = batch.getValue().getFirst().effect.texture().isPresent();
             for (PlayingTrail trail : batch.getValue()) {
                 mesh(trail, consumer, textured, level, camera, now, partialTick);
             }
@@ -231,27 +217,8 @@ public final class Trails {
     }
 
     private static RenderType type(TrailEffect effect) {
-        if (effect.texture().isPresent()) {
-            return TEXTURED.apply(effect.texture().get(), effect.blend());
-        }
-        return effect.blend() == Blend.ADDITIVE ? ADDITIVE : TRANSLUCENT;
-    }
-
-    // No culling, so the ribbon shows from both sides, and no depth write, so trails do not hide each other
-    private static RenderType renderType(String name, Blend blend, @Nullable ResourceLocation texture) {
-        RenderType.CompositeState.CompositeStateBuilder state = RenderType.CompositeState.builder()
-                .setLightmapState(RenderStateShard.LIGHTMAP)
-                .setCullState(RenderStateShard.NO_CULL)
-                .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                .setTransparencyState(blend.transparency());
-        if (texture == null) {
-            state.setShaderState(RenderStateShard.POSITION_COLOR_LIGHTMAP_SHADER);
-            return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP, VertexFormat.Mode.QUADS, 1536, false, true, state.createCompositeState(false));
-        }
-        state.setShaderState(RenderStateShard.POSITION_COLOR_TEX_LIGHTMAP_SHADER)
-                .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false));
-        return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 1536, false, true, state.createCompositeState(false));
+        // No culling, so the ribbon shows from both sides
+        return effect.texture().map(texture -> effect.blend().textured(texture, false)).orElseGet(() -> effect.blend().colored(false));
     }
 
     private record Sample(Vec3[] points, float age) {

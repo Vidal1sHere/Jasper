@@ -1,9 +1,7 @@
 package com.vidal1shere.jasper.client.effect.builtin.afterimage;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.vidal1shere.jasper.Jasper;
 import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
@@ -26,7 +24,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -50,8 +47,6 @@ import java.util.function.Consumer;
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = Jasper.MOD_ID, value = Dist.CLIENT)
 public final class Afterimages {
-    private static final RenderType ADDITIVE = renderType("jasper_afterimage_additive", Blend.ADDITIVE);
-    private static final RenderType TRANSLUCENT = renderType("jasper_afterimage_translucent", Blend.TRANSLUCENT);
 
     private static final List<PlayingAfterimage> ACTIVE = new ArrayList<>();
     private static final List<Copy> COPIES = new ArrayList<>();
@@ -319,21 +314,9 @@ public final class Afterimages {
     private static RenderType type(Copy copy, Mesh mesh) {
         Blend blend = copy.owner.effect.blend();
         if (mesh.texture == null) {
-            return blend == Blend.ADDITIVE ? ADDITIVE : TRANSLUCENT;
+            return blend.colored(true);
         }
         return blend == Blend.ADDITIVE ? RenderType.eyes(mesh.texture) : RenderType.entityTranslucent(mesh.texture);
-    }
-
-    // No depth write, so the copies of one effect do not hide each other
-    private static RenderType renderType(String name, Blend blend) {
-        return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP, VertexFormat.Mode.QUADS, 1536, false, true,
-                RenderType.CompositeState.builder()
-                        .setShaderState(RenderStateShard.POSITION_COLOR_LIGHTMAP_SHADER)
-                        .setLightmapState(RenderStateShard.LIGHTMAP)
-                        .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                        .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                        .setTransparencyState(blend.transparency())
-                        .createCompositeState(false));
     }
 
     // Something an item attachment draws, with the texture its textured copies use (null leaves it out of them)
