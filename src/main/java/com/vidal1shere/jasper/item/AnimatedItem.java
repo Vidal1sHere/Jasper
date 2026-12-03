@@ -1,7 +1,6 @@
 package com.vidal1shere.jasper.item;
 
 import com.vidal1shere.jasper.ServerAnimations;
-import com.vidal1shere.jasper.client.ClientAnimations;
 import com.vidal1shere.jasper.layer.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
@@ -20,6 +19,7 @@ public interface AnimatedItem {
         return null;
     }
 
+    // Like AnimatedEntity: the server plays and syncs, on the client these do nothing
     default void setAnimation(LivingEntity holder, InteractionHand hand, ResourceLocation animation) {
         setAnimation(holder, hand, JasperLayers.BASE, animation);
     }
@@ -53,9 +53,7 @@ public interface AnimatedItem {
     }
 
     private void play(LivingEntity holder, InteractionHand hand, Layer layer, ResourceLocation animation, PlayOptions options) {
-        if (holder.level().isClientSide()) {
-            ClientAnimations.play(holder, layer, AnimationTarget.of(hand), animation, options.withHand(hand));
-        } else {
+        if (!holder.level().isClientSide()) {
             ServerAnimations.play(holder, layer, AnimationTarget.of(hand), animation, options.withHand(hand));
         }
     }
@@ -65,9 +63,7 @@ public interface AnimatedItem {
     }
 
     default void stopAnimation(LivingEntity holder, InteractionHand hand, Layer layer) {
-        if (holder.level().isClientSide()) {
-            ClientAnimations.stop(holder, layer, AnimationTarget.of(hand));
-        } else {
+        if (!holder.level().isClientSide()) {
             ServerAnimations.stop(holder, layer, AnimationTarget.of(hand));
         }
     }

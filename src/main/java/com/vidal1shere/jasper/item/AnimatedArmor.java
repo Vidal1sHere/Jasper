@@ -1,7 +1,6 @@
 package com.vidal1shere.jasper.item;
 
 import com.vidal1shere.jasper.ServerAnimations;
-import com.vidal1shere.jasper.client.ClientAnimations;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.ArmorAnimationDriver;
 import com.vidal1shere.jasper.layer.JasperLayers;
@@ -35,14 +34,13 @@ public interface AnimatedArmor {
         return null;
     }
 
+    // Like AnimatedEntity: the server plays and syncs, on the client these do nothing
     default void setAnimation(LivingEntity wearer, EquipmentSlot slot, ResourceLocation animation) {
         setAnimation(wearer, slot, JasperLayers.BASE, animation);
     }
 
     default void setAnimation(LivingEntity wearer, EquipmentSlot slot, Layer layer, ResourceLocation animation) {
-        if (wearer.level().isClientSide()) {
-            ClientAnimations.play(wearer, layer, target(slot), animation, PlayOptions.DEFAULT);
-        } else {
+        if (!wearer.level().isClientSide()) {
             ServerAnimations.play(wearer, layer, target(slot), animation, PlayOptions.DEFAULT);
         }
     }
@@ -52,9 +50,7 @@ public interface AnimatedArmor {
     }
 
     default void stopAnimation(LivingEntity wearer, EquipmentSlot slot, Layer layer) {
-        if (wearer.level().isClientSide()) {
-            ClientAnimations.stop(wearer, layer, target(slot));
-        } else {
+        if (!wearer.level().isClientSide()) {
             ServerAnimations.stop(wearer, layer, target(slot));
         }
     }

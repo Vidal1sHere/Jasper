@@ -1,7 +1,6 @@
 package com.vidal1shere.jasper.entity;
 
 import com.vidal1shere.jasper.ServerAnimations;
-import com.vidal1shere.jasper.client.ClientAnimations;
 import com.vidal1shere.jasper.layer.AnimationDriver;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.JasperLayers;
@@ -26,15 +25,14 @@ public interface AnimatedEntity {
         return dx * dx + dz * dz > 1.0E-4;
     }
 
+    // The server plays and syncs; on the client these do nothing, the play arrives from the server (ClientAnimations plays on one client only)
     default void setAnimation(ResourceLocation animation) {
         setAnimation(JasperLayers.BASE, animation);
     }
 
     default void setAnimation(Layer layer, ResourceLocation animation) {
         LivingEntity entity = (LivingEntity) this;
-        if (entity.level().isClientSide()) {
-            ClientAnimations.play(entity, layer, AnimationTarget.MODEL, animation, PlayOptions.DEFAULT);
-        } else {
+        if (!entity.level().isClientSide()) {
             ServerAnimations.play(entity, layer, AnimationTarget.MODEL, animation, PlayOptions.DEFAULT);
         }
     }
@@ -45,9 +43,7 @@ public interface AnimatedEntity {
 
     default void stopAnimation(Layer layer) {
         LivingEntity entity = (LivingEntity) this;
-        if (entity.level().isClientSide()) {
-            ClientAnimations.stop(entity, layer, AnimationTarget.MODEL);
-        } else {
+        if (!entity.level().isClientSide()) {
             ServerAnimations.stop(entity, layer, AnimationTarget.MODEL);
         }
     }
