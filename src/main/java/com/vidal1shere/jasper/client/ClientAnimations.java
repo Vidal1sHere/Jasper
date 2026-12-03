@@ -7,6 +7,7 @@ import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.Layer;
 import com.vidal1shere.jasper.layer.PlayOptions;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,25 +24,42 @@ public final class ClientAnimations {
         play(entity, layer, target, animation, entity.level().getGameTime(), options);
     }
 
-    public static void play(Entity entity, Layer layer, AnimationTarget target, @Nullable ResourceLocation animation, long startTick, PlayOptions options) {
-        LayerState track = entity.getData(ClientAttachments.ANIMATIONS).track(target, layer, loader(entity, target));
-        if (animation != null) {
-            Item item = entity instanceof LivingEntity living ? target.item(living, options.hand()) : Items.AIR;
-            track.play(animation, startTick, options, item, entity.level().getGameTime());
-        } else {
-            track.stop(startTick);
-        }
+    public static void play(Entity entity, Layer layer, AnimationTarget target, ResourceLocation animation, long startTick, PlayOptions options) {
+        Item item = entity instanceof LivingEntity living ? target.item(living, options.hand()) : Items.AIR;
+        track(entity, layer, target).play(animation, startTick, options, item, entity.level().getGameTime());
     }
 
-    public static void receive(int entityId, Layer layer, AnimationTarget target, @Nullable ResourceLocation animation, long startTick, PlayOptions options) {
-        Entity entity = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(entityId);
+    // By the id a packet carries; an entity the client does not have is skipped
+    public static void play(int entityId, Layer layer, AnimationTarget target, ResourceLocation animation, long startTick, PlayOptions options) {
+        Entity entity = entity(entityId);
         if (entity != null) {
             play(entity, layer, target, animation, startTick, options);
         }
     }
 
     public static void stop(Entity entity, Layer layer, AnimationTarget target) {
-        play(entity, layer, target, null, entity.level().getGameTime(), PlayOptions.DEFAULT);
+        stop(entity, layer, target, entity.level().getGameTime());
+    }
+
+    public static void stop(Entity entity, Layer layer, AnimationTarget target, long tick) {
+        track(entity, layer, target).stop(tick);
+    }
+
+    public static void stop(int entityId, Layer layer, AnimationTarget target, long tick) {
+        Entity entity = entity(entityId);
+        if (entity != null) {
+            stop(entity, layer, target, tick);
+        }
+    }
+
+    private static LayerState track(Entity entity, Layer layer, AnimationTarget target) {
+        return entity.getData(ClientAttachments.ANIMATIONS).track(target, layer, loader(entity, target));
+    }
+
+    @Nullable
+    private static Entity entity(int entityId) {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level == null ? null : level.getEntity(entityId);
     }
 
     public static JasperAnimationLoader loader(Entity entity, AnimationTarget target) {

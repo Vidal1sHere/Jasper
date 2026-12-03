@@ -34,7 +34,7 @@ public final class JasperNetwork {
     }
 
     public static void sendStop(Entity entity, PlayingAnimation playing) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, payload(entity, playing, Optional.empty(), entity.level().getGameTime(), PlayOptions.DEFAULT.withHand(playing.options().hand())));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, payload(entity, playing, Optional.empty(), entity.level().getGameTime(), PlayOptions.DEFAULT));
     }
 
     private static AnimationPayload payload(Entity entity, PlayingAnimation playing) {
@@ -48,7 +48,9 @@ public final class JasperNetwork {
     private static void handleAnimation(AnimationPayload payload, IPayloadContext context) {
         Layer layer = JasperLayers.get(payload.layer());
         if (layer != null) {
-            ClientAnimations.receive(payload.entityId(), layer, payload.target(), payload.animation().orElse(null), payload.startTick(), payload.options());
+            payload.animation().ifPresentOrElse(
+                    animation -> ClientAnimations.play(payload.entityId(), layer, payload.target(), animation, payload.startTick(), payload.options()),
+                    () -> ClientAnimations.stop(payload.entityId(), layer, payload.target(), payload.startTick()));
         }
     }
 }
