@@ -5,7 +5,7 @@ import net.minecraft.client.model.geom.PartPose;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-// The pose a REPLACE animation starts from, the baked initial pose unless the model places the part each frame
+// The pose a REPLACE animation starts from, the baked initial pose unless the model places the part each frame, like the armor following the body or the player crouching
 @OnlyIn(Dist.CLIENT)
 @FunctionalInterface
 public interface RestPose {

@@ -9,6 +9,7 @@ import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.Layer;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -82,13 +83,19 @@ public final class PlayerAdapter {
         Matrix4f item = new Matrix4f(poseStack.last().pose());
         LocatorCapture.capture(entity, AnimationTarget.MODEL, FRAMES.frames(), FRAMES.size(), name -> name.equals(bone) ? item : null, PlayerBones::counterpart, MODEL_UNIT);
     }
-
+    
     public static void applyModel(PlayerModel<?> model) {
+        PartPose[] rests = new PartPose[PlayerBones.PARTS.size()];
+        for (int b = 0; b < rests.length; b++) {
+            ModelPart part = PlayerBones.part(model, PlayerBones.PARTS.get(b));
+            PartPose initial = part.getInitialPose();
+            rests[b] = PartPose.offsetAndRotation(part.x, part.y, part.z, initial.xRot, initial.yRot, initial.zRot);
+        }
         for (int i = 0; i < FRAMES.size(); i++) {
             TrackFrame frame = FRAMES.frame(i);
-            for (String bone : PlayerBones.PARTS) {
-                ModelPart part = PlayerBones.part(model, bone);
-                frame.apply(bone, part, PlayerBones.overlay(model, bone), part.getInitialPose());
+            for (int b = 0; b < rests.length; b++) {
+                String bone = PlayerBones.PARTS.get(b);
+                frame.apply(bone, PlayerBones.part(model, bone), PlayerBones.overlay(model, bone), rests[b]);
             }
         }
     }
