@@ -4,30 +4,33 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.vidal1shere.jasper.Jasper;
 import com.vidal1shere.jasper.client.armor.render.JasperArmorRenderer;
 import com.vidal1shere.jasper.client.attachment.AttachmentContext;
 import com.vidal1shere.jasper.client.attachment.AttachmentPlacement;
 import com.vidal1shere.jasper.client.attachment.JasperModelAttachment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartNames;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import org.jetbrains.annotations.Nullable;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 
-import java.util.List;
+import java.util.EnumMap;
 import java.util.Map;
 
 /*
@@ -36,6 +39,7 @@ import java.util.Map;
  * With armor, the arm of a worn Jasper chestplate draws over it.
  */
 @OnlyIn(Dist.CLIENT)
+@EventBusSubscriber(modid = Jasper.MOD_ID, value = Dist.CLIENT)
 public class PlayerArmAttachment extends JasperModelAttachment {
     public static final MapCodec<PlayerArmAttachment> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             AttachmentPlacement.CODEC.forGetter(JasperModelAttachment::placement),
@@ -43,8 +47,7 @@ public class PlayerArmAttachment extends JasperModelAttachment {
             Codec.BOOL.optionalFieldOf("armor", true).forGetter(PlayerArmAttachment::armor)
     ).apply(instance, PlayerArmAttachment::new));
 
-    private static final ModelPart SAVED_ARM = new ModelPart(List.of(), Map.of());
-    private static final ModelPart SAVED_SLEEVE = new ModelPart(List.of(), Map.of());
+    private static final Map<PlayerSkin.Model, ModelPart> MESHES = new EnumMap<>(PlayerSkin.Model.class);
 
     private final HumanoidArm arm;
     private final boolean armor;
@@ -74,23 +77,11 @@ public class PlayerArmAttachment extends JasperModelAttachment {
         }
         AbstractClientPlayer player = context.holder() instanceof AbstractClientPlayer holder ? holder : null;
         ResourceLocation texture = texture(context);
-        PlayerModel<AbstractClientPlayer> model = model(player);
-        if (model == null) {
-            return;
-        }
+        ModelPart mesh = MESHES.computeIfAbsent(player != null ? player.getSkin().model() : PlayerSkin.Model.WIDE, PlayerArmAttachment::bake);
         boolean left = arm == HumanoidArm.LEFT;
-        ModelPart armPart = left ? model.leftArm : model.rightArm;
-        ModelPart sleevePart = left ? model.leftSleeve : model.rightSleeve;
-        boolean sleeve = player == null || player.isModelPartShown(left ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE) && !(armor && JasperArmorRenderer.coversSleeve(player, arm));
-        // The parts are shared by every player of that renderer, so their pose is put back
-        SAVED_ARM.copyFrom(armPart);
-        SAVED_SLEEVE.copyFrom(sleevePart);
-        boolean armVisible = armPart.visible;
-        boolean sleeveVisible = sleevePart.visible;
-        armPart.loadPose(PartPose.ZERO);
-        sleevePart.loadPose(PartPose.ZERO);
-        armPart.visible = true;
-        sleevePart.visible = sleeve;
+        ModelPart armPart = mesh.getChild(left ? PartNames.LEFT_ARM : PartNames.RIGHT_ARM);
+        ModelPart sleevePart = mesh.getChild(left ? "left_sleeve" : "right_sleeve");
+        sleevePart.visible = player == null || player.isModelPartShown(left ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE) && !(armor && JasperArmorRenderer.coversSleeve(player, arm));
         poseStack.pushPose();
         // Back to model space, Y down, where the arm hangs from its shoulder pivot
         poseStack.scale(-1.0F, -1.0F, 1.0F);
@@ -100,10 +91,6 @@ public class PlayerArmAttachment extends JasperModelAttachment {
             JasperArmorRenderer.renderArm(player, arm, armPart, poseStack, buffer, packedLight);
         }
         poseStack.popPose();
-        armPart.copyFrom(SAVED_ARM);
-        sleevePart.copyFrom(SAVED_SLEEVE);
-        armPart.visible = armVisible;
-        sleevePart.visible = sleeveVisible;
     }
 
     @Override
@@ -111,9 +98,16 @@ public class PlayerArmAttachment extends JasperModelAttachment {
         return context.holder() instanceof AbstractClientPlayer player ? player.getSkin().texture() : DefaultPlayerSkin.getDefaultTexture();
     }
 
-    @Nullable
-    private static PlayerModel<AbstractClientPlayer> model(@Nullable AbstractClientPlayer player) {
-        EntityRenderer<?> renderer = player != null ? Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) : Minecraft.getInstance().getEntityRenderDispatcher().getSkinMap().get(PlayerSkin.Model.WIDE);
-        return renderer instanceof PlayerRenderer playerRenderer ? playerRenderer.getModel() : null;
+    // The arms rest at the shoulder pivot with no rotation, the pose the attachment draws them in
+    private static ModelPart bake(PlayerSkin.Model model) {
+        ModelPart mesh = Minecraft.getInstance().getEntityModels().bakeLayer(model == PlayerSkin.Model.SLIM ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER);
+        mesh.getAllParts().forEach(part -> part.loadPose(PartPose.ZERO));
+        return mesh;
+    }
+
+    // Baked again from the layer definitions of each resource load
+    @SubscribeEvent
+    public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener) manager -> MESHES.clear());
     }
 }
