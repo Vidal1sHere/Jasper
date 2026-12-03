@@ -28,7 +28,7 @@ public interface AnimatedArmor {
         return stack.hasFoil();
     }
 
-    // Named apart from AnimatedItem.driver, so an item can be both
+    // Named apart from AnimatedItem.itemDriver, so an item can be both
     @Nullable
     default ArmorAnimationDriver armorDriver(Layer layer) {
         return null;

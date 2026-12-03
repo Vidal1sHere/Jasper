@@ -8,7 +8,7 @@ import com.vidal1shere.jasper.client.registry.ClientAttachments;
 import com.vidal1shere.jasper.entity.AnimatedEntity;
 import com.vidal1shere.jasper.item.AnimatedArmor;
 import com.vidal1shere.jasper.item.AnimatedItem;
-import com.vidal1shere.jasper.layer.AnimationDriver;
+import com.vidal1shere.jasper.layer.EntityAnimationDriver;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.ArmorAnimationDriver;
 import com.vidal1shere.jasper.layer.ItemAnimationDriver;
@@ -56,7 +56,7 @@ public final class AnimationDrivers {
         endOnItemChange(entity, now);
         if (entity instanceof AnimatedEntity animated) {
             drive(entity, AnimationTarget.MODEL, now, layer -> {
-                AnimationDriver driver = animated.driver(layer, AnimationTarget.MODEL);
+                EntityAnimationDriver driver = animated.entityDriver(layer);
                 return driver == null ? null : driver.pick(entity);
             });
         }
@@ -64,7 +64,7 @@ public final class AnimationDrivers {
             ItemStack stack = entity.getItemInHand(hand);
             AnimatedItem item = stack.getItem() instanceof AnimatedItem animated ? animated : null;
             drive(entity, AnimationTarget.of(hand), now, layer -> {
-                ItemAnimationDriver driver = item == null ? null : item.driver(layer);
+                ItemAnimationDriver driver = item == null ? null : item.itemDriver(layer);
                 return driver == null ? null : driver.pick(stack, entity, hand);
             });
         }

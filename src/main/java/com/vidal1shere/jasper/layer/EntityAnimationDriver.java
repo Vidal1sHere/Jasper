@@ -5,7 +5,7 @@ import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 @FunctionalInterface
-public interface AnimationDriver {
+public interface EntityAnimationDriver {
     @Nullable
     ResourceLocation pick(LivingEntity entity);
 }

@@ -1,7 +1,7 @@
 package com.vidal1shere.jasper.entity;
 
 import com.vidal1shere.jasper.ServerAnimations;
-import com.vidal1shere.jasper.layer.AnimationDriver;
+import com.vidal1shere.jasper.layer.EntityAnimationDriver;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.JasperLayers;
 import com.vidal1shere.jasper.layer.Layer;
@@ -11,7 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 public interface AnimatedEntity {
-    AnimationDriver LOCOMOTION = entity -> ((AnimatedEntity) entity).isMoving() ? ((AnimatedEntity) entity).walkAnimation() : ((AnimatedEntity) entity).idleAnimation();
+    EntityAnimationDriver LOCOMOTION = entity -> ((AnimatedEntity) entity).isMoving() ? ((AnimatedEntity) entity).walkAnimation() : ((AnimatedEntity) entity).idleAnimation();
 
     ResourceLocation idleAnimation();
 
@@ -48,8 +48,9 @@ public interface AnimatedEntity {
         }
     }
 
+    // Named by its owner like itemDriver and armorDriver; an entity has one target, its model
     @Nullable
-    default AnimationDriver driver(Layer layer, AnimationTarget target) {
-        return layer == JasperLayers.BASE && target == AnimationTarget.MODEL ? LOCOMOTION : null;
+    default EntityAnimationDriver entityDriver(Layer layer) {
+        return layer == JasperLayers.BASE ? LOCOMOTION : null;
     }
 }

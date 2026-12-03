@@ -68,8 +68,9 @@ public interface AnimatedItem {
         }
     }
 
+    // Named apart from AnimatedArmor.armorDriver, so an item can be both
     @Nullable
-    default ItemAnimationDriver driver(Layer layer) {
+    default ItemAnimationDriver itemDriver(Layer layer) {
         return null;
     }
 
