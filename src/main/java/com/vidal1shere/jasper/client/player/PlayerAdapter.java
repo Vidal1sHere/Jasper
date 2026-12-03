@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.vidal1shere.jasper.client.animation.LayerFrames;
 import com.vidal1shere.jasper.client.animation.TrackFrame;
 import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
+import com.vidal1shere.jasper.client.animation.pose.BonePose;
+import com.vidal1shere.jasper.client.animation.pose.PartPoses;
 import com.vidal1shere.jasper.client.molang.BuiltinQueries;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.Layer;
@@ -25,6 +27,7 @@ public final class PlayerAdapter {
     private static final float MODEL_UNIT = 1.0F / 16.0F;
     // Animations are written for the right arm and mirrored when the hand is on the left one
     private static final LayerFrames FRAMES = new LayerFrames(PlayerBones.PAIRS);
+    private static final BonePose VIRTUAL = new BonePose();
 
     /*
      * The player LivingEntityRenderer.render is drawing with animations, from prepare to finish. Its model, layers and item
@@ -53,18 +56,23 @@ public final class PlayerAdapter {
     }
 
     public static void applyRoot(PoseStack poseStack) {
-        for (int i = 0; i < FRAMES.size(); i++) {
-            FRAMES.frame(i).transform(poseStack, PlayerBones.ROOT, PlayerBones.ROOT_PIVOT);
-        }
+        transform(poseStack, PlayerBones.ROOT, PlayerBones.ROOT_PIVOT);
     }
 
     public static void applyItem(HumanoidArm arm, PoseStack poseStack) {
         boolean right = arm == HumanoidArm.RIGHT;
         String bone = right ? PlayerBones.RIGHT_ITEM : PlayerBones.LEFT_ITEM;
         Vector3f pivot = right ? PlayerBones.RIGHT_ITEM_PIVOT : PlayerBones.LEFT_ITEM_PIVOT;
+        transform(poseStack, bone, pivot);
+    }
+
+    // The virtual bones resolve layer over layer like the parts, from no transform, and move the pose stack once
+    private static void transform(PoseStack poseStack, String bone, Vector3f pivot) {
+        VIRTUAL.reset();
         for (int i = 0; i < FRAMES.size(); i++) {
-            FRAMES.frame(i).transform(poseStack, bone, pivot);
+            FRAMES.frame(i).resolve(bone, VIRTUAL, PartPose.ZERO);
         }
+        PartPoses.transform(poseStack, VIRTUAL, pivot);
     }
 
     public static void captureModelLocators(LivingEntity entity, PlayerModel<?> model, PoseStack poseStack) {

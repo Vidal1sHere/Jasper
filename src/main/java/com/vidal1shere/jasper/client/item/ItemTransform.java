@@ -22,6 +22,20 @@ public final class ItemTransform {
         scale.set(1.0F);
     }
 
+    public void set(ItemTransform other) {
+        translation.set(other.translation);
+        rotation.set(other.rotation);
+        scale.set(other.scale);
+    }
+
+    // This transform followed by the other, like two pose stack transforms in a row; exact while this scale is uniform
+    public void then(ItemTransform other) {
+        rotation.transform(moved.set(other.translation).mul(scale));
+        translation.add(moved);
+        rotation.mul(other.rotation);
+        scale.mul(other.scale);
+    }
+
     // The pose position is in pixels, the pivot in blocks
     public void set(BonePose pose, Vector3f pivot) {
         translation.set(pose.position).div(16.0F);

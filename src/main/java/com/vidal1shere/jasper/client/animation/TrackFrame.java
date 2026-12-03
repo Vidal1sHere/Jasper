@@ -1,6 +1,5 @@
 package com.vidal1shere.jasper.client.animation;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.vidal1shere.jasper.client.animation.pose.AnimationPose;
 import com.vidal1shere.jasper.client.animation.pose.BonePose;
 import com.vidal1shere.jasper.client.animation.pose.PartPoses;
@@ -10,7 +9,6 @@ import net.minecraft.client.model.geom.PartPose;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -76,18 +74,6 @@ public final class TrackFrame {
             }
         }
         return false;
-    }
-
-    public BonePose blend(String bone) {
-        blended.set(pose(0, bone));
-        for (int i = 1; i < size; i++) {
-            blended.lerp(pose(i, bone), blends[i]);
-        }
-        return blended;
-    }
-
-    public void transform(PoseStack poseStack, String bone, Vector3f pivot) {
-        PartPoses.transform(poseStack, blend(bone), pivot);
     }
 
     public boolean mirrored() {

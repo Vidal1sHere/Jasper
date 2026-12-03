@@ -32,8 +32,15 @@ public final class PartPoses {
         part.zScale = pose.scale.z;
     }
 
-    // Replace drops the whole current pose of the bone, its unanimated channels included, and starts from the rest pose; additive starts from the current one
+    /*
+     * Replace drops the whole current pose of the bone, its unanimated channels included, and starts from the rest pose; additive starts from the current one.
+     * An animation that does not key the bone leaves it as it is.
+     */
     public static void resolve(BonePose current, PartPose initial, BonePose pose, BlendMode mode, BonePose out) {
+        if (!pose.isAnimated()) {
+            out.set(current);
+            return;
+        }
         if (mode == BlendMode.REPLACE) {
             out.position.set(initial.x, initial.y, initial.z);
             out.rotation.set(initial.xRot, initial.yRot, initial.zRot);

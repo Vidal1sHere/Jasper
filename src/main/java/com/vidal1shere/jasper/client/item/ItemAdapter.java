@@ -3,10 +3,12 @@ package com.vidal1shere.jasper.client.item;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.vidal1shere.jasper.client.animation.pose.RestPose;
 import com.vidal1shere.jasper.client.registry.ClientAttachments;
+import com.vidal1shere.jasper.client.animation.BlendMode;
 import com.vidal1shere.jasper.client.animation.JasperAnimation;
 import com.vidal1shere.jasper.client.animation.LayerFrames;
 import com.vidal1shere.jasper.client.animation.TrackFrame;
 import com.vidal1shere.jasper.client.animation.locator.LocatorCapture;
+import com.vidal1shere.jasper.client.animation.pose.BonePose;
 import com.vidal1shere.jasper.client.animation.pose.PartLookup;
 import com.vidal1shere.jasper.client.data.ClientAnimationData;
 import com.vidal1shere.jasper.client.data.LayerState;
@@ -37,8 +39,10 @@ public final class ItemAdapter {
     private static final float PIXEL = 1.0F / 16.0F;
 
     private static final Vector3f PIVOT = new Vector3f();
-    private static final ItemTransform BLENDED = new ItemTransform();
+    private static final ItemTransform RESOLVED = new ItemTransform();
+    private static final ItemTransform BELOW = new ItemTransform();
     private static final ItemTransform LAYER = new ItemTransform();
+    private static final ItemTransform ANIMATED = new ItemTransform();
     private static final List<Predicate<LivingEntity>> SUPPRESSORS = new CopyOnWriteArrayList<>();
     // The item has no counterpart bone, so a mirrored frame only flips the poses
     private static final LayerFrames FRAMES = new LayerFrames(new String[0][]);
@@ -59,9 +63,11 @@ public final class ItemAdapter {
         if (evaluate(entity, hand, true, partialTick) == 0) {
             return;
         }
+        RESOLVED.reset();
         for (int f = 0; f < FRAMES.size(); f++) {
-            apply(FRAMES.frame(f), poseStack);
+            resolve(FRAMES.frame(f));
         }
+        RESOLVED.applyTo(poseStack);
         if (FRAMES.hasLocators()) {
             Matrix4f item = new Matrix4f(poseStack.last().pose());
             LocatorCapture.capture(entity, AnimationTarget.of(hand), FRAMES.frames(), FRAMES.size(), bone -> bone.equals(BONE) ? item : null, UnaryOperator.identity(), PIXEL);
@@ -91,14 +97,15 @@ public final class ItemAdapter {
         return track.track().isActive(now);
     }
 
-    private static void apply(TrackFrame frame, PoseStack poseStack) {
+    // Each layer starts from what the layers below left, like the parts; its fades then blend
+    private static void resolve(TrackFrame frame) {
+        BELOW.set(RESOLVED);
         for (int i = 0; i < frame.size(); i++) {
-            transform(frame, i, i == 0 ? BLENDED : LAYER);
+            transform(frame, i, i == 0 ? RESOLVED : LAYER);
             if (i > 0) {
-                BLENDED.lerp(LAYER, frame.blend(i));
+                RESOLVED.lerp(LAYER, frame.blend(i));
             }
         }
-        BLENDED.applyTo(poseStack);
     }
 
     private static boolean isSuppressed(LivingEntity entity) {
@@ -110,15 +117,24 @@ public final class ItemAdapter {
         return false;
     }
 
-    private static void transform(TrackFrame frame, int index, ItemTransform accumulator) {
-        accumulator.reset();
+    // A replace fade drops the layers below, an additive one goes on top of them, one that does not key the item leaves them
+    private static void transform(TrackFrame frame, int index, ItemTransform out) {
         JasperAnimation animation = frame.animation(index);
-        if (animation != null) {
-            PIVOT.set(animation.pivot());
-            if (frame.mirrored()) {
-                PIVOT.x = -PIVOT.x;
-            }
-            accumulator.set(frame.pose(index, BONE), PIVOT);
+        BonePose pose = frame.pose(index, BONE);
+        if (animation == null || !pose.isAnimated()) {
+            out.set(BELOW);
+            return;
+        }
+        PIVOT.set(animation.pivot());
+        if (frame.mirrored()) {
+            PIVOT.x = -PIVOT.x;
+        }
+        if (animation.mode(BONE) == BlendMode.REPLACE) {
+            out.set(pose, PIVOT);
+        } else {
+            ANIMATED.set(pose, PIVOT);
+            out.set(BELOW);
+            out.then(ANIMATED);
         }
     }
 }
