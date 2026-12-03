@@ -57,7 +57,8 @@ public final class ClientEffects {
             }
             ClientAnimationData layers = entity.getExistingDataOrNull(ClientAttachments.ANIMATIONS);
             if (layers != null) {
-                layers.forEach((key, track) -> fire(entity, key, track, now));
+                boolean firstPerson = ClientView.isFirstPerson(entity);
+                layers.forEach((key, track) -> fire(entity, key, track, firstPerson, now));
             }
             EffectData effects = entity.getExistingDataOrNull(ClientAttachments.EFFECTS);
             if (effects != null) {
@@ -120,16 +121,15 @@ public final class ClientEffects {
     }
 
     // Each fade fires the keyframes of the time it was on top, then the fades its successors cover are dropped
-    private static void fire(Entity entity, LayerKey key, LayerState layer, long now) {
+    private static void fire(Entity entity, LayerKey key, LayerState layer, boolean firstPerson, long now) {
         layer.advance(now);
         AnimationTrack track = layer.track();
-        boolean firstPerson = ClientView.isFirstPerson(entity);
         for (int i = 0; i < track.size(); i++) {
             AnimationTrack.Fade fade = track.fade(i);
             double until = i + 1 < track.size() ? Math.min(now, track.fade(i + 1).start()) : now;
             float to = fade.entry().elapsed(until);
             if (to > fade.fired()) {
-                fire(entity, key, layer.hand(), fade, track.animation(i, firstPerson), fade.fired(), to, now);
+                fire(entity, key, layer.hand(), fade, track.animation(i, firstPerson), firstPerson, fade.fired(), to, now);
                 fade.setFired(to);
             }
         }
@@ -149,11 +149,12 @@ public final class ClientEffects {
         return context;
     }
 
-    private static void fire(Entity entity, LayerKey key, InteractionHand hand, AnimationTrack.Fade fade, @Nullable JasperAnimation animation, float from, float to, long now) {
+    // The view picks the animation and where its effects show, so both read the same first person
+    private static void fire(Entity entity, LayerKey key, InteractionHand hand, AnimationTrack.Fade fade, @Nullable JasperAnimation animation, boolean firstPerson, float from, float to,
+                             long now) {
         if (animation == null || animation.effects().isEmpty()) {
             return;
         }
-        boolean firstPerson = entity == Minecraft.getInstance().player && ClientView.isFirstPerson(entity);
         animation.effects().fire(from, to, animation.length(), fade.entry().cycles(animation), (effect, at) -> {
             if (visible(firstPerson, key.target(), effect)) {
                 Until until = effect.until().shifted(at - effect.time());
