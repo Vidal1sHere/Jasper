@@ -69,7 +69,7 @@ public final class EffectHandle {
                 if (ended) {
                     return false;
                 }
-            } else if (until.reached(elapsed(now))) {
+            } else if (until.reached(elapsed(now, layers))) {
                 discard();
                 return false;
             }
@@ -89,7 +89,10 @@ public final class EffectHandle {
         return layer != null && layer.track().top() == fade;
     }
 
-    private float elapsed(long now) {
-        return fade != null ? fade.entry().elapsed(now) : (now - start) / 20.0F;
+    private float elapsed(long now, @Nullable ClientAnimationData layers) {
+        if (fade == null) {
+            return (now - start) / 20.0F;
+        }
+        return fade.entry().elapsed(layers == null ? now : layers.clock().time(now));
     }
 }

@@ -7,7 +7,7 @@ import com.vidal1shere.jasper.layer.PlayOptions;
 import com.vidal1shere.jasper.util.EnumNames;
 import net.minecraft.resources.ResourceLocation;
 
-// Keeps the original start tick: the game time goes on across saves, so a finished play once stays finished
+// Keeps the original start tick, in the time of the entity clock: it goes on across saves, so a finished play once stays finished
 public record SavedAnimation(AnimationTarget target, ResourceLocation layer, ResourceLocation animation, long startTick, PlayOptions options) {
     private static final Codec<AnimationTarget> TARGET_CODEC = EnumNames.codec(AnimationTarget.class);
 

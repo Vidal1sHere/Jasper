@@ -1,8 +1,10 @@
 package com.vidal1shere.jasper;
 
+import com.vidal1shere.jasper.data.AnimationClock;
 import com.vidal1shere.jasper.data.AnimationData;
 import com.vidal1shere.jasper.data.PlayingAnimation;
 import com.vidal1shere.jasper.data.SavedAnimation;
+import com.vidal1shere.jasper.data.SavedAnimationData;
 import com.vidal1shere.jasper.layer.AnimationTarget;
 import com.vidal1shere.jasper.layer.EndCondition;
 import com.vidal1shere.jasper.layer.JasperLayers;
@@ -28,14 +30,55 @@ import java.util.List;
 
 @EventBusSubscriber(modid = Jasper.MOD_ID)
 public final class ServerAnimations {
+    // Returns the start tick in the time of the entity clock, the one stop takes
     public static long play(LivingEntity entity, Layer layer, AnimationTarget target, ResourceLocation animation, PlayOptions options) {
-        long now = entity.level().getGameTime();
-        if (layer.policy().persistent()) {
+        AnimationClock clock = AnimationClock.of(entity);
+        long now = clock.time(entity.level().getGameTime());
+        if (layer.policy().persistent() || clock.paused()) {
             entity.setData(JasperAttachments.SAVED_ANIMATIONS, entity.getData(JasperAttachments.SAVED_ANIMATIONS)
                     .with(new SavedAnimation(target, layer.id(), animation, now, options)));
         }
         start(entity, new LayerKey(target, layer), animation, now, options);
         return now;
+    }
+
+    // Every animation of the entity stands still, on every client and through saves, until resume; what plays meanwhile is saved too
+    public static void pause(LivingEntity entity) {
+        AnimationClock clock = AnimationClock.of(entity);
+        if (entity.level().isClientSide() || clock.paused()) {
+            return;
+        }
+        entity.setData(JasperAttachments.CLOCK, clock.pause(entity.level().getGameTime()));
+        AnimationData tracks = entity.getExistingDataOrNull(JasperAttachments.ANIMATIONS);
+        if (tracks != null) {
+            SavedAnimationData saved = entity.getData(JasperAttachments.SAVED_ANIMATIONS);
+            for (PlayingAnimation playing : tracks.playing().values()) {
+                LayerKey key = playing.key();
+                saved = saved.with(new SavedAnimation(key.target(), key.layer().id(), playing.animation(), playing.startTick(), playing.options()));
+            }
+            entity.setData(JasperAttachments.SAVED_ANIMATIONS, saved);
+        }
+    }
+
+    // The animations go on from where they stood
+    public static void resume(LivingEntity entity) {
+        AnimationClock clock = AnimationClock.of(entity);
+        if (entity.level().isClientSide() || !clock.paused()) {
+            return;
+        }
+        entity.setData(JasperAttachments.CLOCK, clock.resume(entity.level().getGameTime()));
+        if (entity.hasData(JasperAttachments.SAVED_ANIMATIONS)) {
+            entity.setData(JasperAttachments.SAVED_ANIMATIONS, entity.getData(JasperAttachments.SAVED_ANIMATIONS).only(ServerAnimations::persistent));
+        }
+    }
+
+    public static boolean isPaused(LivingEntity entity) {
+        return AnimationClock.of(entity).paused();
+    }
+
+    private static boolean persistent(SavedAnimation saved) {
+        Layer layer = JasperLayers.get(saved.layer());
+        return layer != null && layer.policy().persistent();
     }
 
     public static void stop(LivingEntity entity, Layer layer, AnimationTarget target) {
@@ -45,7 +88,7 @@ public final class ServerAnimations {
         }
     }
 
-    // Only stops it if the animation that started at that tick is still the one playing
+    // Only stops it if the animation that started at that tick (the one play returned) is still the one playing
     public static void stop(LivingEntity entity, Layer layer, AnimationTarget target, long startTick) {
         PlayingAnimation playing = playing(entity, new LayerKey(target, layer));
         if (playing != null && playing.startTick() == startTick) {
@@ -166,9 +209,11 @@ public final class ServerAnimations {
         }
     }
 
+    // The clock comes through death so saved plays keep their time, but a pause does not
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            resume(player);
             restore(player);
         }
     }

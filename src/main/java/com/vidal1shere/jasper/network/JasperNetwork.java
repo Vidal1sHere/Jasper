@@ -1,5 +1,6 @@
 package com.vidal1shere.jasper.network;
 
+import com.vidal1shere.jasper.data.AnimationClock;
 import com.vidal1shere.jasper.data.PlayingAnimation;
 import com.vidal1shere.jasper.client.ClientAnimations;
 import com.vidal1shere.jasper.layer.JasperLayers;
@@ -38,7 +39,7 @@ public final class JasperNetwork {
     }
 
     private static AnimationPayload payload(Entity entity, PlayingAnimation playing) {
-        return payload(entity, playing, Optional.of(playing.animation()), playing.startTick(), playing.options());
+        return payload(entity, playing, Optional.of(playing.animation()), playing.startTick() + AnimationClock.of(entity).offset(), playing.options());
     }
 
     private static AnimationPayload payload(Entity entity, PlayingAnimation playing, Optional<ResourceLocation> animation, long startTick, PlayOptions options) {

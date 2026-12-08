@@ -114,12 +114,21 @@ public final class AnimationTrack {
     }
     
     public void push(Entry entry, double start, double seen) {
+        add(entry, start, seen, false);
+    }
+
+    // Shown whole from its start, without a fade
+    public void cut(Entry entry, double start, double seen) {
+        add(entry, start, seen, true);
+    }
+
+    private void add(Entry entry, double start, double seen, boolean cut) {
         if (fades.size() > 1 && fades.getLast().start >= start) {
             fades.removeLast();
         }
         JasperAnimation incoming = entry.id() == null ? null : loader.get(entry.id());
         JasperAnimation leaving = animation(fades.size() - 1);
-        float ticks = incoming != null ? incoming.blendTicks() : leaving != null ? leaving.blendTicks() : 0.0F;
+        float ticks = cut ? 0.0F : incoming != null ? incoming.blendTicks() : leaving != null ? leaving.blendTicks() : 0.0F;
         if (fades.size() >= MAX_FADES) {
             fades.removeFirst();
         }

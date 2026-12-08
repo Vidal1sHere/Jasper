@@ -124,16 +124,17 @@ public final class ClientEffects {
     private static void fire(Entity entity, LayerKey key, LayerState layer, boolean firstPerson, long now) {
         layer.advance(now);
         AnimationTrack track = layer.track();
+        double time = layer.time(now);
         for (int i = 0; i < track.size(); i++) {
             AnimationTrack.Fade fade = track.fade(i);
-            double until = i + 1 < track.size() ? Math.min(now, track.fade(i + 1).start()) : now;
+            double until = i + 1 < track.size() ? Math.min(time, track.fade(i + 1).start()) : time;
             float to = fade.entry().elapsed(until);
             if (to > fade.fired()) {
                 fire(entity, key, layer.hand(), fade, track.animation(i, firstPerson), firstPerson, fade.fired(), to, now);
                 fade.setFired(to);
             }
         }
-        track.prune(now);
+        track.prune(time);
     }
 
     // Effects start in the client tick, so the queries read the state of the tick

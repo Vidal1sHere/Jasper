@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 public record SavedAnimationData(List<SavedAnimation> animations) {
     public static final SavedAnimationData EMPTY = new SavedAnimationData(List.of());
@@ -15,6 +16,10 @@ public record SavedAnimationData(List<SavedAnimation> animations) {
         List<SavedAnimation> kept = new ArrayList<>(without(animation.target(), animation.layer()).animations);
         kept.add(animation);
         return new SavedAnimationData(List.copyOf(kept));
+    }
+
+    public SavedAnimationData only(Predicate<SavedAnimation> kept) {
+        return new SavedAnimationData(animations.stream().filter(kept).toList());
     }
 
     public SavedAnimationData without(AnimationTarget target, ResourceLocation layer) {

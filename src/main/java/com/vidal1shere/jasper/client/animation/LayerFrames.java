@@ -76,7 +76,7 @@ public final class LayerFrames {
                 frames.add(new TrackFrame());
             }
             boolean mirrored = mirrorPairs != null && BuiltinQueries.isLeftArm(entity, layerHand);
-            frames.get(size++).evaluate(track.track(), now, context, mirrored ? mirrorPairs : null);
+            frames.get(size++).evaluate(track.track(), track.time(now), context, mirrored ? mirrorPairs : null);
             layers.add(layer);
         }
         return size;
