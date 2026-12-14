@@ -5,7 +5,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
-// Only the effects of the local player's own animations reach its screen
+// By default only the effects of the local player's own animations reach its screen
 @OnlyIn(Dist.CLIENT)
 public interface ScreenEffect extends AnimationEffect {
     boolean enabled();
